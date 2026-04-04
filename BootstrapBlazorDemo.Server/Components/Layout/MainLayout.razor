@@ -12,7 +12,8 @@
                 ShowTabInHeader="@ShowTabInHeader" ShowTabExtendButtons="false"
                 TabDefaultUrl="/" UseTabSet="@UseTabSet" IsFixedTabHeader="IsFixedTabHeader"
                 AdditionalAssemblies="new[] { GetType().Assembly }"
-                Menus="@Menus" class="@Theme">
+                Menus="@Menus" class="@Theme"
+                OnCollapseSideChanged="OnCollapseSideChanged">
             <Header>
                 @if (ShowTabInHeader == false)
                 {
@@ -209,6 +210,13 @@
     private Task OnSideChanged(bool v)
     {
         IsFullSide = v;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private Task OnCollapseSideChanged(bool collapsed)
+    {
+        IsFullSide = !collapsed;
         StateHasChanged();
         return Task.CompletedTask;
     }
