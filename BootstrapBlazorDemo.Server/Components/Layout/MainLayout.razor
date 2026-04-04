@@ -1,5 +1,5 @@
 @inherits LayoutComponentBase
-@using BootstrapBlazorDemo.Server.Components.Pages.Account
+@using BootstrapBlazorDemo.Server.Services
 
 <BootstrapBlazorRoot>
     <CascadingValue Value="this" IsFixed="true">
@@ -40,7 +40,9 @@
                 </div>
             </Side>
             <Main>
-                @Body
+                <CascadingValue Value="this" IsFixed="true">
+                    @Body
+                </CascadingValue>
             </Main>
             <Footer>
                 <div class="text-center flex-fill">
