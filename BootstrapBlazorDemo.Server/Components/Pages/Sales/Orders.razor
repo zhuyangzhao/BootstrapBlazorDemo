@@ -8,10 +8,10 @@
 <PageTitle>订单管理</PageTitle>
 
 <div class="mt-3">
-    <Table TItem="OrderMain" IsBordered="true" IsStriped="true" ShowToolbar="true"
+    <Table TItem="OrderMain" Items="OrderList" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
-           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="false"
-           Items="OrderList">
+           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="true"
+           AutoScanTabItem="true">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddOrder" />
         </TableToolbarTemplate>
@@ -23,6 +23,9 @@
             <TableColumn @bind-Field="@context.Status" />
             <TableColumn @bind-Field="@context.Remark" />
         </TableColumns>
+        <RowButtonTemplate>
+            <Button Text="明细" Color="Color.Primary" OnClick="() => ViewDetail(context)" />
+        </RowButtonTemplate>
     </Table>
 </div>
 
@@ -30,6 +33,9 @@
     private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30, 40, 50, 100 };
 
     private List<OrderMain> OrderList { get; set; } = new();
+
+    [Inject]
+    private NavigationManager? NavManager { get; set; }
 
     protected override void OnInitialized()
     {
@@ -50,5 +56,11 @@
             Details = new List<OrderDetail>()
         };
         OrderList.Insert(0, newOrder);
+        NavManager?.NavigateTo($"/orders/{newOrder.Id}");
+    }
+
+    private void ViewDetail(OrderMain order)
+    {
+        NavManager?.NavigateTo($"/orders/{order.Id}");
     }
 }
