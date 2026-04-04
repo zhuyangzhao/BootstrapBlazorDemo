@@ -1,4 +1,4 @@
-﻿using BootstrapBlazor.Components;
+using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
@@ -33,9 +33,6 @@ public sealed partial class MainLayout
     [Inject]
     private NavigationManager? NavManager { get; set; }
 
-    [Inject]
-    private Dispatcher? Dispatcher { get; set; }
-
     private string DisplayName => AuthService?.CurrentUser?.RealName ?? "未登录";
     private string UserName => AuthService?.CurrentUser?.UserName ?? "";
     private string? RoleName => AuthService?.CurrentUser?.RoleName;
@@ -45,23 +42,6 @@ public sealed partial class MainLayout
     {
         base.OnInitialized();
         Menus = GetIconSideMenuItems();
-
-        if (AuthService != null)
-        {
-            AuthService.OnLoginStateChanged += OnLoginStateChanged;
-        }
-    }
-
-    private async void OnLoginStateChanged()
-    {
-        if (Dispatcher != null)
-        {
-            await Dispatcher.InvokeAsync(() => StateHasChanged());
-        }
-        else
-        {
-            StateHasChanged();
-        }
     }
 
     private async Task OnLogout()

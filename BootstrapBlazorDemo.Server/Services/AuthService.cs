@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BootstrapBlazorDemo.Server.Data;
 using BootstrapBlazorDemo.Server.Models;
 
@@ -11,8 +10,6 @@ public class AuthService
     public SysUser? CurrentUser => _currentUser;
 
     public bool IsAuthenticated => _currentUser != null;
-
-    public event Action? OnLoginStateChanged;
 
     public (bool Success, string Message, SysUser? User) Login(string userName, string password)
     {
@@ -37,7 +34,6 @@ public class AuthService
         }
 
         _currentUser = user;
-        OnLoginStateChanged?.Invoke();
 
         return (true, "登录成功", _currentUser);
     }
@@ -45,6 +41,5 @@ public class AuthService
     public void Logout()
     {
         _currentUser = null;
-        OnLoginStateChanged?.Invoke();
     }
 }

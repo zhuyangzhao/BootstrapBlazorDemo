@@ -6,30 +6,30 @@
 
 <PageTitle>登录</PageTitle>
 
-<form>
+<div class="d-flex flex-column gap-3">
     <BootstrapInputGroup>
         <BootstrapInputGroupLabel><i class="fa fa-user"></i></BootstrapInputGroupLabel>
         <BootstrapInput @bind-Value="Model.UserName" Placeholder="请输入用户名" />
     </BootstrapInputGroup>
-    <BootstrapInputGroup class="mt-3">
+    <BootstrapInputGroup>
         <BootstrapInputGroupLabel><i class="fa fa-lock"></i></BootstrapInputGroupLabel>
         <BootstrapInput @bind-Value="Model.Password" type="password" Placeholder="请输入密码" />
     </BootstrapInputGroup>
-    <div class="mt-3">
+    <div class="d-flex align-items-center">
         <Switch @bind-Value="Model.RememberMe" ShowLabel="true" DisplayText="记住我" />
     </div>
     @if (!string.IsNullOrEmpty(ErrorMessage))
     {
-        <div class="alert alert-danger mt-3">
+        <div class="alert alert-danger mb-0">
             <i class="fa fa-exclamation-circle"></i> @ErrorMessage
         </div>
     }
-    <Button Text="登 录" Icon="fa fa-sign-in" Color="Color.Primary" class="mt-4 w-100" OnClick="OnLogin" />
-    <div class="login-footer text-muted mt-3">
+    <Button Text="登 录" Icon="fa fa-sign-in" Color="Color.Primary" class="w-100" OnClick="OnLogin" />
+    <div class="login-footer text-muted">
         <p class="mb-1">演示账号: admin / 123456</p>
         <p class="mb-0">普通账号: zhangsan / 123456</p>
     </div>
-</form>
+</div>
 
 <style>
     .login-footer {
