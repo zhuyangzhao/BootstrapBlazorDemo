@@ -1,0 +1,54 @@
+@page "/orders"
+@attribute [TabItemOption(Text = "订单管理")]
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Data
+@using BootstrapBlazorDemo.Server.Models
+@using Microsoft.AspNetCore.Components
+
+<PageTitle>订单管理</PageTitle>
+
+<div class="mt-3">
+    <Table TItem="OrderMain" IsBordered="true" IsStriped="true" ShowToolbar="true"
+           IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
+           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="false"
+           Items="OrderList">
+        <TableToolbarTemplate>
+            <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddOrder" />
+        </TableToolbarTemplate>
+        <TableColumns>
+            <TableColumn @bind-Field="@context.OrderNo" />
+            <TableColumn @bind-Field="@context.OrderDate" Format="yyyy-MM-dd" />
+            <TableColumn @bind-Field="@context.CustomerName" />
+            <TableColumn @bind-Field="@context.TotalAmount" />
+            <TableColumn @bind-Field="@context.Status" />
+            <TableColumn @bind-Field="@context.Remark" />
+        </TableColumns>
+    </Table>
+</div>
+
+@code {
+    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30, 40, 50, 100 };
+
+    private List<OrderMain> OrderList { get; set; } = new();
+
+    protected override void OnInitialized()
+    {
+        OrderList = OrderData.GetDemoData();
+    }
+
+    private void AddOrder()
+    {
+        var maxId = OrderList.Count > 0 ? OrderList.Max(o => o.Id) : 0;
+        var newOrder = new OrderMain
+        {
+            Id = maxId + 1,
+            OrderNo = $"PO{DateTime.Now:yyyyMMdd}{(maxId + 1):D3}",
+            OrderDate = DateTime.Now,
+            CustomerName = "",
+            TotalAmount = 0,
+            Status = "待审核",
+            Details = new List<OrderDetail>()
+        };
+        OrderList.Insert(0, newOrder);
+    }
+}

@@ -1,0 +1,23 @@
+using System.ComponentModel;
+
+namespace BootstrapBlazorDemo.Server.Models;
+
+public class SysUser
+{
+    public int Id { get; set; }
+    [DisplayName("用户名")]
+    public string UserName { get; set; } = string.Empty;
+    [DisplayName("真实姓名")]
+    public string RealName { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+    [DisplayName("角色")]
+    public int RoleId { get; set; }
+    [DisplayName("邮箱")]
+    public string Email { get; set; } = string.Empty;
+    [DisplayName("电话")]
+    public string Phone { get; set; } = string.Empty;
+    [DisplayName("状态")]
+    public string Status { get; set; } = "启用";
+    [DisplayName("创建时间")]
+    public DateTime CreateTime { get; set; } = DateTime.Now;
+}

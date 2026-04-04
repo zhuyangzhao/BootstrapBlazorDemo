@@ -1,0 +1,67 @@
+@page "/sys/users"
+@attribute [TabItemOption(Text = "用户管理")]
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Data
+@using BootstrapBlazorDemo.Server.Models
+
+<PageTitle>用户管理</PageTitle>
+
+<h3 class="mb-3">用户管理</h3>
+
+<div class="mt-3">
+    <Table TItem="SysUser" Items="UserList" IsBordered="true" IsStriped="true" ShowToolbar="true"
+           IsPagination="true" PageItemsSource="@PageItemsSource"
+           ShowDefaultButtons="true">
+        <TableToolbarTemplate>
+            <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddUser" />
+        </TableToolbarTemplate>
+        <TableColumns>
+            <TableColumn @bind-Field="@context.UserName" />
+            <TableColumn @bind-Field="@context.RealName" />
+            <TableColumn @bind-Field="@context.RoleId">
+                <Template Context="value">
+                    <Select Items="RoleItems" @bind-Value="value.Row.RoleId" />
+                </Template>
+            </TableColumn>
+            <TableColumn @bind-Field="@context.Email" />
+            <TableColumn @bind-Field="@context.Status">
+                <Template Context="value">
+                    <span class="badge @(value.Row.Status == "启用" ? "bg-success" : "bg-danger")">
+                        @value.Row.Status
+                    </span>
+                </Template>
+            </TableColumn>
+            <TableColumn @bind-Field="@context.CreateTime" Format="yyyy-MM-dd" />
+        </TableColumns>
+    </Table>
+</div>
+
+@code {
+    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
+
+    private List<SysUser> UserList { get; set; } = new();
+    private List<SysRole> RoleList { get; set; } = new();
+
+    private IEnumerable<SelectedItem> RoleItems => RoleList.Select(r => new SelectedItem(r.Id.ToString(), r.RoleName));
+
+    protected override void OnInitialized()
+    {
+        UserList = UserData.GetDemoData();
+        RoleList = RoleData.GetDemoData();
+    }
+
+    private void AddUser()
+    {
+        var newUser = new SysUser
+        {
+            Id = UserList.Count > 0 ? UserList.Max(u => u.Id) + 1 : 1,
+            UserName = "newuser",
+            RealName = "新用户",
+            Password = "123456",
+            RoleId = 5,
+            Status = "启用",
+            CreateTime = DateTime.Now
+        };
+        UserList.Add(newUser);
+    }
+}

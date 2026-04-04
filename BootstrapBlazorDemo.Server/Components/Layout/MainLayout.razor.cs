@@ -48,9 +48,9 @@ private bool ShowFooter { get; set; } = false;
                 Icon = "fa-solid fa-fw fa-cog",
                 Items = new List<MenuItem>
                 {
-                    new() { Text = "用户管理", Icon = "fa-solid fa-fw fa-user", Url = "/system/users" },
-                    new() { Text = "角色管理", Icon = "fa-solid fa-fw fa-users", Url = "/system/roles" },
-                    new() { Text = "系统配置", Icon = "fa-solid fa-fw fa-cogs", Url = "/system/config" }
+                    new() { Text = "用户管理", Icon = "fa-solid fa-fw fa-user", Url = "/sys/users" },
+                    new() { Text = "角色管理", Icon = "fa-solid fa-fw fa-users", Url = "/sys/roles" },
+                    new() { Text = "系统配置", Icon = "fa-solid fa-fw fa-cogs", Url = "/sys/config" }
                 }
             },
             new() 
