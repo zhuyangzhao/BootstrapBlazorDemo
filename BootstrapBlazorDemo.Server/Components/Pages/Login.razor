@@ -15,8 +15,9 @@
         <BootstrapInputGroupLabel><i class="fa fa-lock"></i></BootstrapInputGroupLabel>
         <BootstrapInput @bind-Value="Model.Password" type="password" Placeholder="请输入密码" />
     </BootstrapInputGroup>
-    <div class="d-flex align-items-center">
-        <Switch @bind-Value="Model.RememberMe" ShowLabel="true" DisplayText="记住我" />
+    <div class="d-flex align-items-center justify-content-between">
+        <Switch @bind-Value="Model.RememberMe" ShowLabel="false" />
+        <span class="ms-2">记住我</span>
     </div>
     @if (!string.IsNullOrEmpty(ErrorMessage))
     {
