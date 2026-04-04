@@ -1,0 +1,46 @@
+using System.ComponentModel;
+
+namespace BootstrapBlazorDemo.Server.Models;
+
+public class OrderMain
+{
+    
+    public int Id { get; set; }
+    [DisplayName("订单编码")]
+    public string OrderNo { get; set; } = string.Empty;
+      [DisplayName("订单日期")]
+    public DateTime OrderDate { get; set; }
+      [DisplayName("客户名称")]
+    public string CustomerName { get; set; } = string.Empty;
+      [DisplayName("订单总金额")]
+    public decimal TotalAmount { get; set; }
+      [DisplayName("订单状态")]
+    public string Status { get; set; } = string.Empty;
+      [DisplayName("订单备注")]
+    public string Remark { get; set; } = string.Empty;
+    public List<OrderDetail> Details { get; set; } = new();
+}
+
+public class OrderDetail
+{
+    public int Id { get; set; }
+    public int MainId { get; set; }
+    public int ProductId { get; set; }
+    [DisplayName("产品编码")]
+    public string ProductCode { get; set; } = string.Empty;
+    [DisplayName("产品名称")]
+    public string ProductName { get; set; } = string.Empty;
+    [DisplayName("规格说明")]
+    public string Specification { get; set; } = string.Empty;
+    [DisplayName("单位")]
+    public string Unit { get; set; } = string.Empty;
+    [DisplayName("数量")]
+    public decimal Quantity { get; set; }
+    [DisplayName("单价")]
+    public decimal UnitPrice { get; set; }
+    [DisplayName("金额")]
+    public decimal Amount { get; set; }
+    [DisplayName("备注")]
+    public string Remark { get; set; } = string.Empty;
+    public bool IsSelected { get; set; }
+}

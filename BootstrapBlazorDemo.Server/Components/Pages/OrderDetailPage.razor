@@ -1,0 +1,166 @@
+@page "/orders/{Id:int}"
+@attribute [TabItemOption(Text = "订单详情")]
+@using BootstrapBlazorDemo.Server.Models
+
+<PageTitle>订单详情 - @(CurrentOrder?.OrderNo ?? "")</PageTitle>
+
+<div>
+    <h3 class="mb-3">订单详情 - @(CurrentOrder?.OrderNo ?? "")</h3>
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <span style="font-weight: bold;">基本信息</span>
+        </div>
+        <div class="card-body">
+            <Row ItemsPerRow="ItemsPerRow.Three">
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>单据编号</BootstrapInputGroupLabel>
+                    <BootstrapInput @bind-Value="CurrentOrder!.OrderNo" />
+                </BootstrapInputGroup>
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>订单日期</BootstrapInputGroupLabel>
+                    <DateTimePicker @bind-Value="CurrentOrder!.OrderDate" />
+                </BootstrapInputGroup>
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>客户名称</BootstrapInputGroupLabel>
+                    <BootstrapInput @bind-Value="CurrentOrder!.CustomerName" />
+                </BootstrapInputGroup>
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>订单金额</BootstrapInputGroupLabel>
+                    <BootstrapInput @bind-Value="CurrentOrder!.TotalAmount" />
+                </BootstrapInputGroup>
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>状态</BootstrapInputGroupLabel>
+                    <Select Items="StatusItems" @bind-Value="CurrentOrder!.Status" />
+                </BootstrapInputGroup>
+                <BootstrapInputGroup>
+                    <BootstrapInputGroupLabel>备注</BootstrapInputGroupLabel>
+                    <BootstrapInput @bind-Value="CurrentOrder!.Remark" />
+                </BootstrapInputGroup>
+            </Row>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span style="font-weight: bold;">明细信息</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-container">
+                <Table TItem="OrderDetail" Items="DisplayDetails" IsBordered="true" IsStriped="true" ShowToolbar="true"
+                       ShowRefresh="false" ShowDefaultButtons="false" ShowLineNo="true" ShowAddButton="false"
+                       ShowEditButton="false" ShowDeleteButton="false" ShowExtendButtons="false" @ref="OrderDetailTable"
+                       IsFixedHeader="true" IsMultipleSelect="true" ScrollMode="ScrollMode.Virtual" ShowFooter="true"
+                       IsFixedFooter="true" Height="@TableHeight" RowHeight="@RowHeight" PageItems="@PageItems">
+                    <TableToolbarTemplate>
+                        <div class="me-auto"></div>
+                        <div class="btn-group">
+                            <TableToolbarButton TItem="OrderDetail" Text="增行" OnClick="@OpenProductModal" />
+                            <TableToolbarButton TItem="OrderDetail" Text="删行" IsAsync="true" Color="Color.Danger"
+                                                OnClickCallback="@OnDeleteRows" />
+                        </div>
+                    </TableToolbarTemplate>
+                    <TableColumns>
+                        <TableColumn @bind-Field="@context.ProductCode" />
+                        <TableColumn @bind-Field="@context.ProductName" />
+                        <TableColumn @bind-Field="@context.Specification" />
+                        <TableColumn @bind-Field="@context.Unit" />
+                        <TableColumn @bind-Field="@context.Quantity">
+                            <Template Context="value">
+                                @if (value.Row.Id > 0)
+                                {
+                                    <BootstrapInput @bind-Value="value.Row.Quantity"
+                                                    OnBlur="() => CalculateAmount(value.Row)" />
+                                }
+                            </Template>
+                        </TableColumn>
+                        <TableColumn @bind-Field="@context.UnitPrice">
+                            <Template Context="value">
+                                @if (value.Row.Id > 0)
+                                {
+                                    <BootstrapInput @bind-Value="value.Row.UnitPrice"
+                                                    OnBlur="() => CalculateAmount(value.Row)" />
+                                }
+                            </Template>
+                        </TableColumn>
+                        <TableColumn @bind-Field="@context.Amount">
+                            <Template Context="value">
+                                @if (value.Row.Id > 0)
+                                {
+                                    <BootstrapInput @bind-Value="value.Row.Amount"
+                                                    OnBlur="() => CalculateUnitPriceByAmount(value.Row)" />
+                                }
+                            </Template>
+                        </TableColumn>
+                        <TableColumn @bind-Field="@context.Remark">
+                            <Template Context="value">
+                                @if (value.Row.Id > 0)
+                                {
+                                    <BootstrapInput @bind-Value="value.Row.Remark" />
+                                }
+                            </Template>
+                        </TableColumn>
+                    </TableColumns>
+                    <TableFooter>
+                        <TableFooterCell colspan="6" Text="合计：" Align="Alignment.Right" />
+                        <TableFooterCell colspan="1"
+                                         Text="@CurrentOrder?.Details.Where(d => d.Id > 0).Sum(d => d.Quantity).ToString("N2")" />
+                        <TableFooterCell colspan="1" Text="" />
+                        <TableFooterCell colspan="1"
+                                         Text="@CurrentOrder?.Details.Where(d => d.Id > 0).Sum(d => d.Amount).ToString("N2")" />
+                        <TableFooterCell colspan="1" Text="" />
+                    </TableFooter>
+                    <RowButtonTemplate>
+                        @if (context.Id > 0)
+                        {
+                            <Button Text="删除" Color="Color.Danger" OnClick="() => DeleteDetail(context)" />
+                        }
+                    </RowButtonTemplate>
+                </Table>
+            </div>
+        </div>
+    </div>
+
+    <div class="position-fixed bottom-0 bg-white border-top py-2 px-4 d-flex justify-content-end"
+         style="z-index: 999; left: 200px; right: 0;">
+        <div class="btn-group bottom-buttons">
+            <Button Text="返回" OnClick="GoBack" Color="Color.Secondary" />
+            <Button Text="保存" OnClick="SaveOrder" />
+        </div>
+    </div>
+</div>
+
+<div class="@(IsProductModalOpen ? "d-block" : "d-none")"
+     style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 2000;"
+     @onclick="CloseProductModal">
+    <div class="bg-white rounded shadow-lg p-4"
+         style="max-width: 900px; margin: 50px auto; max-height: 80vh; overflow-y: auto;"
+         @onclick:stopPropagation="true">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">商品参照</h5>
+        </div>
+        <div class="mb-2">
+            <BootstrapInput Placeholder="搜索产品名称或编码" @bind-Value="@ProductSearchText" />
+        </div>
+        <div style="max-height: 400px; overflow-y: auto;">
+            <Table TItem="Product" Items="FilteredProducts" IsBordered="true" IsStriped="true" ShowToolbar="true"
+                   ShowLineNo="true" ShowDefaultButtons="false" ShowAddButton="false" IsMultipleSelect="true"
+                   @ref="ProductTable">
+                <TableToolbarTemplate>
+                    <TableToolbarButton TItem="Product" Color="Color.Primary" Text="确定"
+                                        OnClickCallback="@OnConfirmProductClick" />
+                    <TableToolbarButton TItem="Product" Color="Color.Secondary" Text="返回"
+                                        OnClickCallback="@OnCloseProductModal" />
+                </TableToolbarTemplate>
+                <TableColumns>
+                    <TableColumn @bind-Field="@context.Code" />
+                    <TableColumn @bind-Field="@context.Name" />
+                    <TableColumn @bind-Field="@context.Specification" />
+                    <TableColumn @bind-Field="@context.Unit" />
+                    <TableColumn @bind-Field="@context.UnitPrice" />
+                    <TableColumn @bind-Field="@context.StockQty" />
+                </TableColumns>
+            </Table>
+        </div>
+    </div>
+</div>
