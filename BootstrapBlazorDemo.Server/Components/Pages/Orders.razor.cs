@@ -22,10 +22,11 @@ public partial class Orders : ComponentBase
 
     private void AddOrder()
     {
+        var maxId = OrderList.Count > 0 ? OrderList.Max(o => o.Id) : 0;
         var newOrder = new OrderMain
         {
-            Id = OrderList.Count > 0 ? OrderList.Max(o => o.Id) + 1 : 1,
-            OrderNo = $"PO{DateTime.Now:yyyyMMdd}{(OrderList.Count + 1):D3}",
+            Id = maxId + 1,
+            OrderNo = $"PO{DateTime.Now:yyyyMMdd}{(maxId + 1):D3}",
             OrderDate = DateTime.Now,
             CustomerName = "",
             TotalAmount = 0,
@@ -36,34 +37,22 @@ public partial class Orders : ComponentBase
         NavManager?.NavigateTo($"/orders/{newOrder.Id}");
     }
 
-    private void EditSelected()
+    private void EditOrder()
     {
-        var selectedRows = TableRef?.SelectedRows;
-        if (selectedRows != null && selectedRows.Any())
+        if (TableRef?.SelectedRows.Any() == true)
         {
-            var firstRow = selectedRows.First();
+            var firstRow = TableRef.SelectedRows.First();
             NavManager?.NavigateTo($"/orders/{firstRow.Id}");
         }
     }
 
-    private async Task DeleteSelected()
+    private async Task DeleteOrder()
     {
-        var selectedRows = TableRef?.SelectedRows;
-        if (selectedRows != null && selectedRows.Any())
+        if (TableRef?.SelectedRows.Any() == true)
         {
-            await OnDeleteAsync(selectedRows);
+            await OnDeleteAsync(TableRef.SelectedRows);
             await TableRef.QueryAsync();
         }
-    }
-
-    private Task OnSelectionChanged(IEnumerable<OrderMain> items)
-    {
-        return Task.CompletedTask;
-    }
-
-    private void EditOrder(OrderMain order)
-    {
-        NavManager?.NavigateTo($"/orders/{order.Id}");
     }
 
     private Task<QueryData<OrderMain>> OnQueryAsync(QueryPageOptions options)

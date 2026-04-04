@@ -55,9 +55,8 @@
                     <TableToolbarTemplate>
                         <div class="me-auto"></div>
                         <div class="btn-group">
-                            <TableToolbarButton TItem="OrderDetail" Text="增行" OnClick="@OpenProductModal" />
-                            <TableToolbarButton TItem="OrderDetail" Text="删行" IsAsync="true" Color="Color.Danger"
-                                                OnClickCallback="@OnDeleteRows" />
+                            <TableToolbarButton TItem="OrderDetail" Text="增行" OnClick="OpenProductModal" />
+                            <TableToolbarButton TItem="OrderDetail" Text="删行" OnClick="OnDeleteRowsClick" />
                         </div>
                     </TableToolbarTemplate>
                     <TableColumns>
@@ -70,7 +69,7 @@
                                 @if (value.Row.Id > 0)
                                 {
                                     <BootstrapInput @bind-Value="value.Row.Quantity"
-                                                    OnBlur="() => CalculateAmount(value.Row)" />
+                                                    AfterBindAfter="() => OnQuantityChanged(value.Row)" />
                                 }
                             </Template>
                         </TableColumn>
@@ -79,7 +78,7 @@
                                 @if (value.Row.Id > 0)
                                 {
                                     <BootstrapInput @bind-Value="value.Row.UnitPrice"
-                                                    OnBlur="() => CalculateAmount(value.Row)" />
+                                                    AfterBindAfter="() => OnUnitPriceChanged(value.Row)" />
                                 }
                             </Template>
                         </TableColumn>
@@ -88,7 +87,7 @@
                                 @if (value.Row.Id > 0)
                                 {
                                     <BootstrapInput @bind-Value="value.Row.Amount"
-                                                    OnBlur="() => CalculateUnitPriceByAmount(value.Row)" />
+                                                    AfterBindAfter="() => OnAmountChanged(value.Row)" />
                                 }
                             </Template>
                         </TableColumn>

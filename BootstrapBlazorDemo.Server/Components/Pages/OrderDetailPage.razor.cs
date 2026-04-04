@@ -135,21 +135,57 @@ public partial class OrderDetailPage : ComponentBase
         await InvokeAsync(StateHasChanged);
     }
 
-    private async Task CalculateAmount(OrderDetail item)
+    private void CalculateAmount(OrderDetail item)
     {
         item.Amount = item.Quantity * item.UnitPrice;
         CalculateTotalAmount();
-        await InvokeAsync(StateHasChanged);
     }
 
-    private async Task CalculateUnitPriceByAmount(OrderDetail item)
+    private void CalculateUnitPriceByAmount(OrderDetail item)
     {
         if (item.Quantity > 0)
         {
             item.UnitPrice = item.Amount / item.Quantity;
         }
         CalculateTotalAmount();
-        await InvokeAsync(StateHasChanged);
+    }
+
+    private void OnQuantityChanged(OrderDetail item)
+    {
+        item.Amount = item.Quantity * item.UnitPrice;
+        CalculateTotalAmount();
+    }
+
+    private void OnUnitPriceChanged(OrderDetail item)
+    {
+        item.Amount = item.Quantity * item.UnitPrice;
+        CalculateTotalAmount();
+    }
+
+    private void OnAmountChanged(OrderDetail item)
+    {
+        if (item.Quantity > 0)
+        {
+            item.UnitPrice = item.Amount / item.Quantity;
+        }
+        CalculateTotalAmount();
+    }
+
+    private async Task OnDeleteRowsClick()
+    {
+        if (CurrentOrder != null && OrderDetailTable != null)
+        {
+            var selectedRows = OrderDetailTable.SelectedRows.ToList();
+            if (selectedRows.Any())
+            {
+                foreach (var item in selectedRows)
+                {
+                    CurrentOrder.Details.Remove(item);
+                }
+                CalculateTotalAmount();
+                await InvokeAsync(StateHasChanged);
+            }
+        }
     }
 
     private async Task OnDeleteRows(IEnumerable<OrderDetail> items)
@@ -183,6 +219,14 @@ public partial class OrderDetailPage : ComponentBase
 
     private void SaveOrder()
     {
+        if (CurrentOrder != null)
+        {
+            foreach (var detail in CurrentOrder.Details.Where(d => d.Id > 0))
+            {
+                detail.Amount = detail.Quantity * detail.UnitPrice;
+            }
+            CalculateTotalAmount();
+        }
         NavManager?.NavigateTo("/orders");
     }
 
