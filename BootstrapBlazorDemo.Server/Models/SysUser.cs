@@ -12,6 +12,7 @@ public class SysUser
     public string Password { get; set; } = string.Empty;
     [DisplayName("角色")]
     public int RoleId { get; set; }
+    public string? RoleName { get; set; }
     [DisplayName("邮箱")]
     public string Email { get; set; } = string.Empty;
     [DisplayName("电话")]

@@ -1,4 +1,5 @@
 ﻿using BootstrapBlazorDemo.Server.Components;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.SignalR;
 using System.Text;
 
@@ -19,6 +20,9 @@ builder.Services.AddBootstrapBlazorHtml2PdfService();
 
 // 增加 SignalR 服务数据传输大小限制配置
 builder.Services.Configure<HubOptions>(option => option.MaximumReceiveMessageSize = null);
+
+// 注册认证服务
+builder.Services.AddSingleton<AuthService>();
 
 var app = builder.Build();
 

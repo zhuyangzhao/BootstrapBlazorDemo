@@ -1,11 +1,10 @@
 ﻿using BootstrapBlazor.Components;
+using BootstrapBlazorDemo.Server.Services;
+using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
 
 namespace BootstrapBlazorDemo.Server.Components.Layout;
 
-/// <summary>
-/// 
-/// </summary>
 public sealed partial class MainLayout
 {
     private bool UseTabSet { get; set; } = true;
@@ -18,9 +17,9 @@ public sealed partial class MainLayout
 
     private bool IsFixedTabHeader { get; set; } = true;
 
-private bool IsFixedFooter { get; set; } = false;
+    private bool IsFixedFooter { get; set; } = false;
 
-private bool ShowFooter { get; set; } = false;
+    private bool ShowFooter { get; set; } = false;
 
     private bool IsFullSide { get; set; } = true;
 
@@ -28,13 +27,37 @@ private bool ShowFooter { get; set; } = false;
 
     private List<MenuItem>? Menus { get; set; }
 
-    /// <summary>
-    /// 
-    /// </summary>
+    [Inject]
+    private AuthService? AuthService { get; set; }
+
+    [Inject]
+    private NavigationManager? NavManager { get; set; }
+
+    private string DisplayName => AuthService?.CurrentUser?.RealName ?? "未登录";
+    private string UserName => AuthService?.CurrentUser?.UserName ?? "";
+    private string? RoleName => AuthService?.CurrentUser?.RoleName;
+    private bool IsLoggedIn => AuthService?.IsAuthenticated ?? false;
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
         Menus = GetIconSideMenuItems();
+
+        if (AuthService != null)
+        {
+            AuthService.OnLoginStateChanged += OnLoginStateChanged;
+        }
+    }
+
+    private void OnLoginStateChanged()
+    {
+        StateHasChanged();
+    }
+
+    private void OnLogout()
+    {
+        AuthService?.Logout();
+        NavManager?.NavigateTo("/login", true);
     }
 
     private static List<MenuItem> GetIconSideMenuItems()
