@@ -33,6 +33,9 @@ public sealed partial class MainLayout
     [Inject]
     private NavigationManager? NavManager { get; set; }
 
+    [Inject]
+    private Dispatcher? Dispatcher { get; set; }
+
     private string DisplayName => AuthService?.CurrentUser?.RealName ?? "未登录";
     private string UserName => AuthService?.CurrentUser?.UserName ?? "";
     private string? RoleName => AuthService?.CurrentUser?.RoleName;
@@ -49,15 +52,26 @@ public sealed partial class MainLayout
         }
     }
 
-    private void OnLoginStateChanged()
+    private async void OnLoginStateChanged()
     {
-        StateHasChanged();
+        if (Dispatcher != null)
+        {
+            await Dispatcher.InvokeAsync(() => StateHasChanged());
+        }
+        else
+        {
+            StateHasChanged();
+        }
     }
 
-    private void OnLogout()
+    private async Task OnLogout()
     {
         AuthService?.Logout();
-        NavManager?.NavigateTo("/login", true);
+        if (NavManager != null)
+        {
+            await Task.Delay(100);
+            NavManager.NavigateTo("/login", true);
+        }
     }
 
     private static List<MenuItem> GetIconSideMenuItems()
