@@ -8,12 +8,15 @@
 <PageTitle>订单管理</PageTitle>
 
 <div class="mt-3">
-    <Table TItem="OrderMain" Items="OrderList" IsBordered="true" IsStriped="true" ShowToolbar="true"
+    <Table TItem="OrderMain" IsBordered="true" IsStriped="true" ShowToolbar="true" @ref="TableRef"
            IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
-           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="true"
-           AutoScanTabItem="true">
+           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="false"
+           IsMultipleSelect="true"
+           OnQueryAsync="OnQueryAsync" OnSaveAsync="OnSaveAsync" OnDeleteAsync="OnDeleteAsync">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddOrder" />
+            <TableToolbarButton Icon="fa fa-edit" Text="编辑" OnClick="EditOrder" />
+            <TableToolbarButton Color="Color.Danger" Icon="fa fa-trash" Text="删除" OnClick="DeleteOrder" />
         </TableToolbarTemplate>
         <TableColumns>
             <TableColumn @bind-Field="@context.OrderNo" />
@@ -23,44 +26,5 @@
             <TableColumn @bind-Field="@context.Status" />
             <TableColumn @bind-Field="@context.Remark" />
         </TableColumns>
-        <RowButtonTemplate>
-            <Button Text="明细" Color="Color.Primary" OnClick="() => ViewDetail(context)" />
-        </RowButtonTemplate>
     </Table>
 </div>
-
-@code {
-    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30, 40, 50, 100 };
-
-    private List<OrderMain> OrderList { get; set; } = new();
-
-    [Inject]
-    private NavigationManager? NavManager { get; set; }
-
-    protected override void OnInitialized()
-    {
-        OrderList = OrderData.GetDemoData();
-    }
-
-    private void AddOrder()
-    {
-        var maxId = OrderList.Count > 0 ? OrderList.Max(o => o.Id) : 0;
-        var newOrder = new OrderMain
-        {
-            Id = maxId + 1,
-            OrderNo = $"PO{DateTime.Now:yyyyMMdd}{(maxId + 1):D3}",
-            OrderDate = DateTime.Now,
-            CustomerName = "",
-            TotalAmount = 0,
-            Status = "待审核",
-            Details = new List<OrderDetail>()
-        };
-        OrderList.Insert(0, newOrder);
-        NavManager?.NavigateTo($"/orders/{newOrder.Id}");
-    }
-
-    private void ViewDetail(OrderMain order)
-    {
-        NavManager?.NavigateTo($"/orders/{order.Id}");
-    }
-}
