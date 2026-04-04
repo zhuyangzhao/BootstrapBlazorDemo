@@ -150,27 +150,6 @@ public partial class OrderDetailPage : ComponentBase
         CalculateTotalAmount();
     }
 
-    private void OnQuantityChanged(OrderDetail item)
-    {
-        item.Amount = item.Quantity * item.UnitPrice;
-        CalculateTotalAmount();
-    }
-
-    private void OnUnitPriceChanged(OrderDetail item)
-    {
-        item.Amount = item.Quantity * item.UnitPrice;
-        CalculateTotalAmount();
-    }
-
-    private void OnAmountChanged(OrderDetail item)
-    {
-        if (item.Quantity > 0)
-        {
-            item.UnitPrice = item.Amount / item.Quantity;
-        }
-        CalculateTotalAmount();
-    }
-
     private async Task OnDeleteRowsClick()
     {
         if (CurrentOrder != null && OrderDetailTable != null)
@@ -217,15 +196,22 @@ public partial class OrderDetailPage : ComponentBase
         CalculateTotalAmount();
     }
 
-    private void SaveOrder()
+    [Inject]
+    private ToastService? ToastService { get; set; }
+
+    private async Task SaveOrder()
     {
         if (CurrentOrder != null)
         {
-            foreach (var detail in CurrentOrder.Details.Where(d => d.Id > 0))
+            var validDetails = CurrentOrder.Details.Where(d => d.Id > 0 && !string.IsNullOrEmpty(d.ProductName)).ToList();
+            if (validDetails.Count == 0)
             {
-                detail.Amount = detail.Quantity * detail.UnitPrice;
+                await ToastService.Warning("请至少添加一条明细数据", "提示");
+                return;
             }
-            CalculateTotalAmount();
+
+            CurrentOrder.Details = validDetails;
+            CurrentOrder.TotalAmount = validDetails.Sum(d => d.Amount);
         }
         NavManager?.NavigateTo("/orders");
     }

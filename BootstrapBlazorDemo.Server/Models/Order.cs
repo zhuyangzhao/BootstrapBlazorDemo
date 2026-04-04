@@ -4,6 +4,7 @@ namespace BootstrapBlazorDemo.Server.Models;
 
 public class OrderMain
 {
+    private decimal _totalAmount;
     
     public int Id { get; set; }
     [DisplayName("订单编码")]
@@ -13,7 +14,11 @@ public class OrderMain
       [DisplayName("客户名称")]
     public string CustomerName { get; set; } = string.Empty;
       [DisplayName("订单总金额")]
-    public decimal TotalAmount { get; set; }
+    public decimal TotalAmount
+    {
+        get => Details?.Where(d => d.Id > 0).Sum(d => d.Amount) ?? _totalAmount;
+        set => _totalAmount = value;
+    }
       [DisplayName("订单状态")]
     public string Status { get; set; } = string.Empty;
       [DisplayName("订单备注")]
@@ -23,6 +28,10 @@ public class OrderMain
 
 public class OrderDetail
 {
+    private decimal _quantity;
+    private decimal _unitPrice;
+    private decimal _amount;
+
     public int Id { get; set; }
     public int MainId { get; set; }
     public int ProductId { get; set; }
@@ -34,12 +43,43 @@ public class OrderDetail
     public string Specification { get; set; } = string.Empty;
     [DisplayName("单位")]
     public string Unit { get; set; } = string.Empty;
+
     [DisplayName("数量")]
-    public decimal Quantity { get; set; }
+    public decimal Quantity
+    {
+        get => _quantity;
+        set
+        {
+            _quantity = value;
+            _amount = _quantity * _unitPrice;
+        }
+    }
+
     [DisplayName("单价")]
-    public decimal UnitPrice { get; set; }
+    public decimal UnitPrice
+    {
+        get => _unitPrice;
+        set
+        {
+            _unitPrice = value;
+            _amount = _quantity * _unitPrice;
+        }
+    }
+
     [DisplayName("金额")]
-    public decimal Amount { get; set; }
+    public decimal Amount
+    {
+        get => _amount;
+        set
+        {
+            _amount = value;
+            if (_quantity > 0)
+            {
+                _unitPrice = _amount / _quantity;
+            }
+        }
+    }
+
     [DisplayName("备注")]
     public string Remark { get; set; } = string.Empty;
     public bool IsSelected { get; set; }

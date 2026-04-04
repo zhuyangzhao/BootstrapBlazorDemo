@@ -1,10 +1,90 @@
-﻿@page "/"
-@attribute [TabItemOption(Text = "Index", Closable = false)]
+@page "/"
+@attribute [TabItemOption(Text = "工作台", Closable = false)]
+@using BootstrapBlazorDemo.Server.Data
+@using BootstrapBlazorDemo.Server.Models
 
-<PageTitle>Index</PageTitle>
+<PageTitle>工作台</PageTitle>
 
-<h1>Hello, world!</h1>
+<h3 class="mb-4">工作台</h3>
 
-Welcome to your new app.
+<Row ItemsPerRow="ItemsPerRow.Four" class="mb-4">
+    <BootstrapBlazor.Components.Card>
+        <BodyTemplate>
+            <div class="text-center">
+                <div class="mb-2" style="font-size: 2rem; color: #0d6efd;">
+                    <i class="fa fa-shopping-cart"></i>
+                </div>
+                <div style="font-size: 2rem; font-weight: bold;">@OrderCount</div>
+                <div class="text-muted">订单总数</div>
+            </div>
+        </BodyTemplate>
+    </BootstrapBlazor.Components.Card>
+    <BootstrapBlazor.Components.Card>
+        <BodyTemplate>
+            <div class="text-center">
+                <div class="mb-2" style="font-size: 2rem; color: #198754;">
+                    <i class="fa fa-check-circle"></i>
+                </div>
+                <div style="font-size: 2rem; font-weight: bold;">@CompletedCount</div>
+                <div class="text-muted">已完成订单</div>
+            </div>
+        </BodyTemplate>
+    </BootstrapBlazor.Components.Card>
+    <BootstrapBlazor.Components.Card>
+        <BodyTemplate>
+            <div class="text-center">
+                <div class="mb-2" style="font-size: 2rem; color: #ffc107;">
+                    <i class="fa fa-clock"></i>
+                </div>
+                <div style="font-size: 2rem; font-weight: bold;">@PendingCount</div>
+                <div class="text-muted">待处理订单</div>
+            </div>
+        </BodyTemplate>
+    </BootstrapBlazor.Components.Card>
+    <BootstrapBlazor.Components.Card>
+        <BodyTemplate>
+            <div class="text-center">
+                <div class="mb-2" style="font-size: 2rem; color: #dc3545;">
+                    <i class="fa fa-money-bill"></i>
+                </div>
+                <div style="font-size: 2rem; font-weight: bold;">@TotalAmount.ToString("N2")</div>
+                <div class="text-muted">销售总额</div>
+            </div>
+        </BodyTemplate>
+    </BootstrapBlazor.Components.Card>
+</Row>
 
-<SurveyPrompt Title="How is Blazor working for you?" />
+<Row ItemsPerRow="ItemsPerRow.One">
+    <BootstrapBlazor.Components.Card>
+        <HeaderTemplate>
+            <span>近期订单</span>
+        </HeaderTemplate>
+        <BodyTemplate>
+            <Table TItem="OrderMain" Items="RecentOrders" IsBordered="true" IsStriped="true" ShowLineNo="true">
+                <TableColumns>
+                    <TableColumn @bind-Field="@context.OrderNo" />
+                    <TableColumn @bind-Field="@context.CustomerName" />
+                    <TableColumn @bind-Field="@context.OrderDate" Format="yyyy-MM-dd" />
+                    <TableColumn @bind-Field="@context.TotalAmount" Format="N2" />
+                    <TableColumn @bind-Field="@context.Status" />
+                </TableColumns>
+            </Table>
+        </BodyTemplate>
+    </BootstrapBlazor.Components.Card>
+</Row>
+
+@code {
+    private List<OrderMain> Orders { get; set; } = new();
+
+    private int OrderCount => Orders.Count;
+    private int CompletedCount => Orders.Count(o => o.Status == "已完成");
+    private int PendingCount => Orders.Count(o => o.Status == "待审核" || o.Status == "处理中");
+    private decimal TotalAmount => Orders.Sum(o => o.TotalAmount);
+
+    private List<OrderMain> RecentOrders => Orders.OrderByDescending(o => o.OrderDate).Take(5).ToList();
+
+    protected override void OnInitialized()
+    {
+        Orders = OrderData.GetDemoData();
+    }
+}

@@ -68,8 +68,7 @@
                             <Template Context="value">
                                 @if (value.Row.Id > 0)
                                 {
-                                    <BootstrapInput @bind-Value="value.Row.Quantity"
-                                                    AfterBindAfter="() => OnQuantityChanged(value.Row)" />
+                                    <BootstrapInput @bind-Value="value.Row.Quantity" />
                                 }
                             </Template>
                         </TableColumn>
@@ -77,8 +76,7 @@
                             <Template Context="value">
                                 @if (value.Row.Id > 0)
                                 {
-                                    <BootstrapInput @bind-Value="value.Row.UnitPrice"
-                                                    AfterBindAfter="() => OnUnitPriceChanged(value.Row)" />
+                                    <BootstrapInput @bind-Value="value.Row.UnitPrice" />
                                 }
                             </Template>
                         </TableColumn>
@@ -86,8 +84,7 @@
                             <Template Context="value">
                                 @if (value.Row.Id > 0)
                                 {
-                                    <BootstrapInput @bind-Value="value.Row.Amount"
-                                                    AfterBindAfter="() => OnAmountChanged(value.Row)" />
+                                    <BootstrapInput @bind-Value="value.Row.Amount" />
                                 }
                             </Template>
                         </TableColumn>

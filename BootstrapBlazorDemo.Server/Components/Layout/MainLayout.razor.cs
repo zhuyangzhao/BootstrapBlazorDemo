@@ -41,13 +41,38 @@ private bool ShowFooter { get; set; } = false;
     {
         var menus = new List<MenuItem>
         {
-            new() { Text = "返回组件库", Icon = "fa-solid fa-fw fa-home", Url = "https://www.blazor.zone/components" },
-            new() { Text = "Index", Icon = "fa-solid fa-fw fa-flag", Url = "/" , Match = NavLinkMatch.All},
-            new() { Text = "Counter", Icon = "fa-solid fa-fw fa-check-square", Url = "/counter" },
-            new() { Text = "Weather", Icon = "fa-solid fa-fw fa-database", Url = "/weather" },
-            new() { Text = "Table", Icon = "fa-solid fa-fw fa-table", Url = "/table" },
-            new() { Text = "花名册", Icon = "fa-solid fa-fw fa-users", Url = "/users" },
-            new() { Text = "订单管理", Icon = "fa-solid fa-fw fa-file-text", Url = "/orders" }
+            new() { Text = "工作台", Icon = "fa-solid fa-fw fa-home", Url = "/" , Match = NavLinkMatch.All},
+            new() 
+            { 
+                Text = "系统管理", 
+                Icon = "fa-solid fa-fw fa-cog",
+                Items = new List<MenuItem>
+                {
+                    new() { Text = "用户管理", Icon = "fa-solid fa-fw fa-user", Url = "/system/users" },
+                    new() { Text = "角色管理", Icon = "fa-solid fa-fw fa-users", Url = "/system/roles" },
+                    new() { Text = "系统配置", Icon = "fa-solid fa-fw fa-cogs", Url = "/system/config" }
+                }
+            },
+            new() 
+            { 
+                Text = "基础档案", 
+                Icon = "fa-solid fa-fw fa-folder",
+                Items = new List<MenuItem>
+                {
+                    new() { Text = "商品管理", Icon = "fa-solid fa-fw fa-box", Url = "/base/products" },
+                    new() { Text = "客户管理", Icon = "fa-solid fa-fw fa-building", Url = "/base/customers" },
+                    new() { Text = "供应商管理", Icon = "fa-solid fa-fw fa-truck", Url = "/base/suppliers" }
+                }
+            },
+            new() 
+            { 
+                Text = "销售管理", 
+                Icon = "fa-solid fa-fw fa-shopping-cart",
+                Items = new List<MenuItem>
+                {
+                    new() { Text = "订单管理", Icon = "fa-solid fa-fw fa-file-text", Url = "/orders" }
+                }
+            }
         };
 
         return menus;
