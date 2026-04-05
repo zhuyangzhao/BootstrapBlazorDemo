@@ -1,5 +1,6 @@
 ﻿using BootstrapBlazorDemo.Server.Components;
 using BootstrapBlazorDemo.Server.Services;
+using BootstrapBlazorDemo.Server.Services.Document;
 using Microsoft.AspNetCore.SignalR;
 using System.Text;
 
@@ -24,8 +25,11 @@ builder.Services.Configure<HubOptions>(option => option.MaximumReceiveMessageSiz
 // 注册认证服务
 builder.Services.AddSingleton<AuthService>();
 
-// 注册订单按钮控制服务
-builder.Services.AddSingleton<OrderButtonService>();
+// 注册单据配置
+var docRegistry = new DocumentConfigRegistry();
+docRegistry.Register(SalesOrderConfig.Create());
+builder.Services.AddSingleton(docRegistry);
+builder.Services.AddSingleton<DocumentService>();
 
 var app = builder.Build();
 

@@ -1,27 +1,21 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Data;
 using BootstrapBlazorDemo.Server.Models;
-using BootstrapBlazorDemo.Server.Services;
+using BootstrapBlazorDemo.Server.Services.Document;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sales;
 
-public partial class OrderDetailPage : ComponentBase
+public partial class OrderDetailPage
 {
     [Parameter]
     public int Id { get; set; }
 
-    private OrderMain? CurrentOrder { get; set; }
-
-    [Inject]
-    private NavigationManager? NavManager { get; set; }
-
-    [Inject]
-    private OrderButtonService? ButtonService { get; set; }
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "edit")]
+    public string? EditQuery { get; set; }
 
     public bool IsProductModalOpen { get; set; }
-
-    private bool IsEditMode { get; set; }
 
     private Table<Product>? ProductTable { get; set; }
     private Table<OrderDetail>? OrderDetailTable { get; set; }
@@ -37,16 +31,16 @@ public partial class OrderDetailPage : ComponentBase
     {
         get
         {
-            if (CurrentOrder == null) return new List<OrderDetail>();
+            if (Document == null) return new List<OrderDetail>();
             
-            var details = CurrentOrder.Details.ToList();
+            var details = Document.Details.ToList();
             var emptyCount = PageItems - details.Count;
             for (int i = 0; i < emptyCount; i++)
             {
                 details.Add(new OrderDetail
                 {
                     Id = -(i + 1),
-                    MainId = CurrentOrder.Id
+                    MainId = Document.Id
                 });
             }
             return details;
@@ -58,98 +52,51 @@ public partial class OrderDetailPage : ComponentBase
         : AllProducts.Where(p => p.Name.Contains(ProductSearchText, StringComparison.OrdinalIgnoreCase) ||
                                p.Code.Contains(ProductSearchText, StringComparison.OrdinalIgnoreCase));
 
-    private IEnumerable<SelectedItem> StatusItems => new[]
-    {
-        new SelectedItem("待审核", "待审核"),
-        new SelectedItem("已审核", "已审核"),
-        new SelectedItem("已发货", "已发货"),
-        new SelectedItem("已完成", "已完成")
-    };
-
     protected override void OnInitialized()
     {
         var allOrders = OrderData.GetDemoData();
-        CurrentOrder = allOrders.FirstOrDefault(o => o.Id == Id);
+        var order = allOrders.FirstOrDefault(o => o.Id == Id);
 
-        if (CurrentOrder == null)
+        if (order == null)
         {
-            CurrentOrder = new OrderMain
+            order = new OrderMain
             {
                 Id = Id,
                 OrderNo = $"PO{DateTime.Now:yyyyMMdd}{Id:D3}",
                 OrderDate = DateTime.Now,
                 Status = "待审核",
-                Details = new List<OrderDetail>()
+                Details = new List<OrderDetail>(),
+                IsNew = true
             };
+            allOrders.Add(order);
+        }
+
+        Document = order;
+
+        if (EditQuery == "true" && DocService != null && Document != null)
+        {
+            var buttons = DocService.GetButtons(Document, false);
+            var editBtn = buttons.FirstOrDefault(b => b.Key == "Edit");
+            if (editBtn != null && editBtn.VisibleCondition(Document) && editBtn.EnabledCondition(Document))
+            {
+                IsEditMode = true;
+            }
         }
 
         AllProducts = new List<Product>();
     }
 
-    private string GetStatusBadgeClass(string status)
+    private void OnButtonClick(string buttonKey)
     {
-        return status switch
+        switch (buttonKey)
         {
-            "待审核" => "bg-warning text-dark",
-            "已审核" => "bg-info",
-            "已发货" => "bg-primary",
-            "已完成" => "bg-success",
-            _ => "bg-secondary"
-        };
-    }
-
-    private void OnEdit()
-    {
-        if (ButtonService != null && CurrentOrder != null && ButtonService.CanEdit(CurrentOrder))
-        {
-            IsEditMode = true;
+            case "Edit": OnEdit(); break;
+            case "Delete": OnDelete(); break;
+            case "Print": OnPrint(); break;
         }
     }
 
-    private void OnDelete()
-    {
-        if (ButtonService != null && CurrentOrder != null && ButtonService.CanDelete(CurrentOrder))
-        {
-            var allOrders = OrderData.GetDemoData();
-            allOrders.Remove(CurrentOrder);
-            NavManager?.NavigateTo("/orders");
-        }
-    }
-
-    private void OnAudit()
-    {
-        if (ButtonService != null && CurrentOrder != null && ButtonService.CanAudit(CurrentOrder))
-        {
-            CurrentOrder.Status = "已审核";
-            StateHasChanged();
-        }
-    }
-
-    private void OnUnaudit()
-    {
-        if (ButtonService != null && CurrentOrder != null && ButtonService.CanUnaudit(CurrentOrder))
-        {
-            CurrentOrder.Status = "待审核";
-            StateHasChanged();
-        }
-    }
-
-    private void OnPrint()
-    {
-    }
-
-    private void OnSave()
-    {
-        if (CurrentOrder != null)
-        {
-            foreach (var detail in CurrentOrder.Details.Where(d => d.Id > 0))
-            {
-                detail.Amount = detail.Quantity * detail.UnitPrice;
-            }
-            CalculateTotalAmount();
-        }
-        IsEditMode = false;
-    }
+    protected override string GetListUrl() => "/orders";
 
     private void OpenProductModal()
     {
@@ -174,21 +121,21 @@ public partial class OrderDetailPage : ComponentBase
     {
         var selectedList = items?.ToList() ?? new List<Product>();
         
-        if (CurrentOrder == null || selectedList.Count == 0)
+        if (Document == null || selectedList.Count == 0)
         {
             IsProductModalOpen = false;
             await InvokeAsync(StateHasChanged);
             return;
         }
 
-        var maxId = CurrentOrder.Details.Any() ? CurrentOrder.Details.Max(d => d.Id) : 0;
+        var maxId = Document.Details.Any() ? Document.Details.Max(d => d.Id) : 0;
         foreach (var product in selectedList)
         {
             maxId++;
             var newDetail = new OrderDetail
             {
                 Id = maxId,
-                MainId = CurrentOrder.Id,
+                MainId = Document.Id,
                 ProductId = product.Id,
                 ProductCode = product.Code,
                 ProductName = product.Name,
@@ -198,7 +145,7 @@ public partial class OrderDetailPage : ComponentBase
                 Quantity = 1,
                 Amount = product.UnitPrice
             };
-            CurrentOrder.Details.Add(newDetail);
+            Document.Details.Add(newDetail);
         }
         
         CalculateTotalAmount();
@@ -229,14 +176,14 @@ public partial class OrderDetailPage : ComponentBase
 
     private async Task OnDeleteRowsClick()
     {
-        if (CurrentOrder != null && OrderDetailTable != null)
+        if (Document != null && OrderDetailTable != null)
         {
             var selectedRows = OrderDetailTable.SelectedRows.ToList();
             if (selectedRows.Any())
             {
                 foreach (var item in selectedRows)
                 {
-                    CurrentOrder.Details.Remove(item);
+                    Document.Details.Remove(item);
                 }
                 CalculateTotalAmount();
                 await InvokeAsync(StateHasChanged);
@@ -246,20 +193,15 @@ public partial class OrderDetailPage : ComponentBase
 
     private void CalculateTotalAmount()
     {
-        if (CurrentOrder != null)
+        if (Document != null)
         {
-            CurrentOrder.TotalAmount = CurrentOrder.Details.Sum(d => d.Amount);
+            Document.TotalAmount = Document.Details.Sum(d => d.Amount);
         }
     }
 
     private void DeleteDetail(OrderDetail item)
     {
-        CurrentOrder?.Details.Remove(item);
+        Document?.Details.Remove(item);
         CalculateTotalAmount();
-    }
-
-    private void GoBack()
-    {
-        NavManager?.NavigateTo("/orders");
     }
 }

@@ -1,10 +1,15 @@
 using System.ComponentModel;
+using BootstrapBlazorDemo.Server.Services.Document;
 
 namespace BootstrapBlazorDemo.Server.Models;
 
-public class OrderMain
+public class OrderMain : IDocument
 {
     private decimal _totalAmount;
+    private bool _isNew;
+    
+    public string DocumentType => "SalesOrder";
+    public bool IsNew { get => _isNew; set => _isNew = value; }
     
     public int Id { get; set; }
     [DisplayName("订单编码")]

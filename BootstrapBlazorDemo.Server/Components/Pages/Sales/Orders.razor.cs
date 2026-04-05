@@ -34,7 +34,7 @@ public partial class Orders : ComponentBase
             Details = new List<OrderDetail>()
         };
         OrderList.Add(newOrder);
-        NavManager?.NavigateTo($"/orders/{newOrder.Id}");
+        NavManager?.NavigateTo($"/orders/{newOrder.Id}?edit=true");
     }
 
     private void EditOrder()
