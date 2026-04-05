@@ -2,18 +2,18 @@
 @using BootstrapBlazorDemo.Server.Services
 @inject AuthService AuthService
 @inject NavigationManager NavManager
+@inject IJSRuntime JSRuntime
 
 <BootstrapBlazorRoot>
     <CascadingValue Value="this" IsFixed="true">
-        <Layout ShowGotoTop="true" ShowCollapseBar="true" ShowFooter="@ShowFooter" SideWidth="200"
-                IsPage="true" IsFullSide="@IsFullSide" IsFixedHeader="@IsFixedHeader" IsFixedFooter="@IsFixedFooter"
-                ShowSplitBar="true" SidebarMinWidth="200" SidebarMaxWidth="350"
+        <Layout ShowGotoTop="true" ShowCollapseBar="true" ShowFooter="@ShowFooter" SideWidth="0"
+                IsPage="true" @bind-IsFullSide="IsFullSide" IsFixedHeader="@IsFixedHeader" IsFixedFooter="@IsFixedFooter"
+                ShowSplitBar="true" SidebarMinWidth="60" SidebarMaxWidth="350"
                 TabStyle="TabStyle.Chrome" ShowToolbar="true" ShowTabContextMenu="true"
                 ShowTabInHeader="@ShowTabInHeader" ShowTabExtendButtons="false"
                 TabDefaultUrl="/" UseTabSet="@UseTabSet" IsFixedTabHeader="IsFixedTabHeader"
                 AdditionalAssemblies="new[] { GetType().Assembly }"
-                Menus="@Menus" class="@Theme"
-                OnCollapseSideChanged="OnCollapseSideChanged">
+                Menus="@Menus" class="@Theme">
             <Header>
                 @if (ShowTabInHeader == false)
                 {
@@ -210,14 +210,24 @@
     private Task OnSideChanged(bool v)
     {
         IsFullSide = v;
-        StateHasChanged();
         return Task.CompletedTask;
     }
 
-    private Task OnCollapseSideChanged(bool collapsed)
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        IsFullSide = !collapsed;
-        StateHasChanged();
-        return Task.CompletedTask;
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("eval", @"
+                const observer = new MutationObserver(() => {
+                    document.querySelectorAll('.tooltip').forEach(el => el.remove());
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+                document.querySelectorAll('.layout-header-bar').forEach(el => {
+                    el.removeAttribute('data-bs-toggle');
+                    el.removeAttribute('data-bs-original-title');
+                    el.removeAttribute('title');
+                });
+            ");
+        }
     }
 }

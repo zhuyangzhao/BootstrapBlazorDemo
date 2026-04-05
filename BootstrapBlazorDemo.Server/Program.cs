@@ -24,6 +24,9 @@ builder.Services.Configure<HubOptions>(option => option.MaximumReceiveMessageSiz
 // 注册认证服务
 builder.Services.AddSingleton<AuthService>();
 
+// 注册订单按钮控制服务
+builder.Services.AddSingleton<OrderButtonService>();
+
 var app = builder.Build();
 
 if (!app.Environment.IsDevelopment())

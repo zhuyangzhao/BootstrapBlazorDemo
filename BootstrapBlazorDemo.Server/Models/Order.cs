@@ -9,19 +9,31 @@ public class OrderMain
     public int Id { get; set; }
     [DisplayName("订单编码")]
     public string OrderNo { get; set; } = string.Empty;
-      [DisplayName("订单日期")]
+    [DisplayName("订单日期")]
     public DateTime OrderDate { get; set; }
-      [DisplayName("客户名称")]
+    [DisplayName("客户名称")]
     public string CustomerName { get; set; } = string.Empty;
-      [DisplayName("订单总金额")]
+    [DisplayName("销售部门")]
+    public string SalesDept { get; set; } = string.Empty;
+    [DisplayName("业务员")]
+    public string SalesPerson { get; set; } = string.Empty;
+    [DisplayName("客户联系人")]
+    public string ContactPerson { get; set; } = string.Empty;
+    [DisplayName("联系电话")]
+    public string ContactPhone { get; set; } = string.Empty;
+    [DisplayName("收货地址")]
+    public string DeliveryAddress { get; set; } = string.Empty;
+    [DisplayName("运输方式")]
+    public string ShippingMethod { get; set; } = string.Empty;
+    [DisplayName("订单总金额")]
     public decimal TotalAmount
     {
         get => Details?.Where(d => d.Id > 0).Sum(d => d.Amount) ?? _totalAmount;
         set => _totalAmount = value;
     }
-      [DisplayName("订单状态")]
+    [DisplayName("订单状态")]
     public string Status { get; set; } = string.Empty;
-      [DisplayName("订单备注")]
+    [DisplayName("订单备注")]
     public string Remark { get; set; } = string.Empty;
     public List<OrderDetail> Details { get; set; } = new();
 }

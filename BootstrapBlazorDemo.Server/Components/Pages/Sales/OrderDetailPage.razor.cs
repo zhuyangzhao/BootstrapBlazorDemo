@@ -1,6 +1,7 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Data;
 using BootstrapBlazorDemo.Server.Models;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sales;
@@ -15,7 +16,12 @@ public partial class OrderDetailPage : ComponentBase
     [Inject]
     private NavigationManager? NavManager { get; set; }
 
+    [Inject]
+    private OrderButtonService? ButtonService { get; set; }
+
     public bool IsProductModalOpen { get; set; }
+
+    private bool IsEditMode { get; set; }
 
     private Table<Product>? ProductTable { get; set; }
     private Table<OrderDetail>? OrderDetailTable { get; set; }
@@ -23,7 +29,7 @@ public partial class OrderDetailPage : ComponentBase
     private string ProductSearchText { get; set; } = string.Empty;
     private List<Product> AllProducts { get; set; } = new();
 
-    private int TableHeight { get; set; } = 560;
+    private int TableHeight { get; set; } = 400;
     private int RowHeight { get; set; } = 35;
     private int PageItems { get; set; } = 10;
 
@@ -55,7 +61,7 @@ public partial class OrderDetailPage : ComponentBase
     private IEnumerable<SelectedItem> StatusItems => new[]
     {
         new SelectedItem("待审核", "待审核"),
-        new SelectedItem("处理中", "处理中"),
+        new SelectedItem("已审核", "已审核"),
         new SelectedItem("已发货", "已发货"),
         new SelectedItem("已完成", "已完成")
     };
@@ -78,6 +84,71 @@ public partial class OrderDetailPage : ComponentBase
         }
 
         AllProducts = new List<Product>();
+    }
+
+    private string GetStatusBadgeClass(string status)
+    {
+        return status switch
+        {
+            "待审核" => "bg-warning text-dark",
+            "已审核" => "bg-info",
+            "已发货" => "bg-primary",
+            "已完成" => "bg-success",
+            _ => "bg-secondary"
+        };
+    }
+
+    private void OnEdit()
+    {
+        if (ButtonService != null && CurrentOrder != null && ButtonService.CanEdit(CurrentOrder))
+        {
+            IsEditMode = true;
+        }
+    }
+
+    private void OnDelete()
+    {
+        if (ButtonService != null && CurrentOrder != null && ButtonService.CanDelete(CurrentOrder))
+        {
+            var allOrders = OrderData.GetDemoData();
+            allOrders.Remove(CurrentOrder);
+            NavManager?.NavigateTo("/orders");
+        }
+    }
+
+    private void OnAudit()
+    {
+        if (ButtonService != null && CurrentOrder != null && ButtonService.CanAudit(CurrentOrder))
+        {
+            CurrentOrder.Status = "已审核";
+            StateHasChanged();
+        }
+    }
+
+    private void OnUnaudit()
+    {
+        if (ButtonService != null && CurrentOrder != null && ButtonService.CanUnaudit(CurrentOrder))
+        {
+            CurrentOrder.Status = "待审核";
+            StateHasChanged();
+        }
+    }
+
+    private void OnPrint()
+    {
+    }
+
+    private void OnSave()
+    {
+        if (CurrentOrder != null)
+        {
+            foreach (var detail in CurrentOrder.Details.Where(d => d.Id > 0))
+            {
+                detail.Amount = detail.Quantity * detail.UnitPrice;
+            }
+            CalculateTotalAmount();
+        }
+        IsEditMode = false;
     }
 
     private void OpenProductModal()
@@ -135,21 +206,6 @@ public partial class OrderDetailPage : ComponentBase
         await InvokeAsync(StateHasChanged);
     }
 
-    private void CalculateAmount(OrderDetail item)
-    {
-        item.Amount = item.Quantity * item.UnitPrice;
-        CalculateTotalAmount();
-    }
-
-    private void CalculateUnitPriceByAmount(OrderDetail item)
-    {
-        if (item.Quantity > 0)
-        {
-            item.UnitPrice = item.Amount / item.Quantity;
-        }
-        CalculateTotalAmount();
-    }
-
     private void OnQuantityChanged(OrderDetail item)
     {
         item.Amount = item.Quantity * item.UnitPrice;
@@ -188,21 +244,6 @@ public partial class OrderDetailPage : ComponentBase
         }
     }
 
-    private async Task OnDeleteRows(IEnumerable<OrderDetail> items)
-    {
-        await Task.Delay(1);
-        var selectedList = items?.ToList() ?? new List<OrderDetail>();
-        if (selectedList.Any())
-        {
-            foreach (var item in selectedList)
-            {
-                CurrentOrder?.Details.Remove(item);
-            }
-            CalculateTotalAmount();
-            await InvokeAsync(StateHasChanged);
-        }
-    }
-
     private void CalculateTotalAmount()
     {
         if (CurrentOrder != null)
@@ -215,19 +256,6 @@ public partial class OrderDetailPage : ComponentBase
     {
         CurrentOrder?.Details.Remove(item);
         CalculateTotalAmount();
-    }
-
-    private void SaveOrder()
-    {
-        if (CurrentOrder != null)
-        {
-            foreach (var detail in CurrentOrder.Details.Where(d => d.Id > 0))
-            {
-                detail.Amount = detail.Quantity * detail.UnitPrice;
-            }
-            CalculateTotalAmount();
-        }
-        NavManager?.NavigateTo("/orders");
     }
 
     private void GoBack()

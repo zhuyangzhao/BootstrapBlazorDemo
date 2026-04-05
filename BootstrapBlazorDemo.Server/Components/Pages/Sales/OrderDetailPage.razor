@@ -1,132 +1,179 @@
 @page "/orders/{Id:int}"
 @attribute [TabItemOption(Text = "订单详情")]
+@using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Models
+@using BootstrapBlazorDemo.Server.Services
 
 <PageTitle>订单详情 - @(CurrentOrder?.OrderNo ?? "")</PageTitle>
 
-<div>
-    <h3 class="mb-3">订单详情 - @(CurrentOrder?.OrderNo ?? "")</h3>
+<div class="order-detail-page">
+    @if (CurrentOrder != null)
+    {
+        <div class="d-flex flex-column" style="height: calc(100vh - 120px);">
+            <div class="order-header d-flex justify-content-between align-items-center px-3 py-2 bg-light border-bottom">
+                <h5 class="mb-0">订单详情 - @CurrentOrder.OrderNo</h5>
+                <span class="badge @(GetStatusBadgeClass(CurrentOrder.Status))">@CurrentOrder.Status</span>
+            </div>
 
-    <div class="card mb-3">
-        <div class="card-header">
-            <span style="font-weight: bold;">基本信息</span>
-        </div>
-        <div class="card-body">
-            <Row ItemsPerRow="ItemsPerRow.Three">
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>单据编号</BootstrapInputGroupLabel>
-                    <BootstrapInput @bind-Value="CurrentOrder!.OrderNo" />
-                </BootstrapInputGroup>
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>订单日期</BootstrapInputGroupLabel>
-                    <DateTimePicker @bind-Value="CurrentOrder!.OrderDate" />
-                </BootstrapInputGroup>
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>客户名称</BootstrapInputGroupLabel>
-                    <BootstrapInput @bind-Value="CurrentOrder!.CustomerName" />
-                </BootstrapInputGroup>
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>订单金额</BootstrapInputGroupLabel>
-                    <BootstrapInput @bind-Value="CurrentOrder!.TotalAmount" />
-                </BootstrapInputGroup>
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>状态</BootstrapInputGroupLabel>
-                    <Select Items="StatusItems" @bind-Value="CurrentOrder!.Status" />
-                </BootstrapInputGroup>
-                <BootstrapInputGroup>
-                    <BootstrapInputGroupLabel>备注</BootstrapInputGroupLabel>
-                    <BootstrapInput @bind-Value="CurrentOrder!.Remark" />
-                </BootstrapInputGroup>
-            </Row>
-        </div>
-    </div>
+            <div class="order-toolbar d-flex gap-2 px-3 py-2 border-bottom">
+                <Button Text="编辑" Icon="fa fa-edit" Color="Color.Primary" OnClick="OnEdit" IsDisabled="@(ButtonService == null || !ButtonService.CanEdit(CurrentOrder))" />
+                <Button Text="删除" Icon="fa fa-trash" Color="Color.Danger" OnClick="OnDelete" IsDisabled="@(ButtonService == null || !ButtonService.CanDelete(CurrentOrder))" />
+                <Button Text="审核" Icon="fa fa-check" Color="Color.Success" OnClick="OnAudit" IsDisabled="@(ButtonService == null || !ButtonService.CanAudit(CurrentOrder))" />
+                @if (ButtonService != null && ButtonService.ShowUnauditButton(CurrentOrder))
+                {
+                    <Button Text="弃审" Icon="fa fa-undo" Color="Color.Warning" OnClick="OnUnaudit" IsDisabled="@(ButtonService == null || !ButtonService.CanUnaudit(CurrentOrder))" />
+                }
+                <Button Text="打印" Icon="fa fa-print" Color="Color.Info" OnClick="OnPrint" />
+            </div>
 
-    <div class="card">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <span style="font-weight: bold;">明细信息</span>
-        </div>
-        <div class="card-body p-0">
-            <div class="table-container">
-                <Table TItem="OrderDetail" Items="DisplayDetails" IsBordered="true" IsStriped="true" ShowToolbar="true"
-                       ShowRefresh="false" ShowDefaultButtons="false" ShowLineNo="true" ShowAddButton="false"
-                       ShowEditButton="false" ShowDeleteButton="false" ShowExtendButtons="false" @ref="OrderDetailTable"
-                       IsFixedHeader="true" IsMultipleSelect="true" ScrollMode="ScrollMode.Virtual" ShowFooter="true"
-                       IsFixedFooter="true" Height="@TableHeight" RowHeight="@RowHeight" PageItems="@PageItems">
-                    <TableToolbarTemplate>
-                        <div class="me-auto"></div>
-                        <div class="btn-group">
-                            <TableToolbarButton TItem="OrderDetail" Text="增行" OnClick="OpenProductModal" />
-                            <TableToolbarButton TItem="OrderDetail" Text="删行" OnClick="OnDeleteRowsClick" />
-                        </div>
-                    </TableToolbarTemplate>
-                    <TableColumns>
-                        <TableColumn @bind-Field="@context.ProductCode" />
-                        <TableColumn @bind-Field="@context.ProductName" />
-                        <TableColumn @bind-Field="@context.Specification" />
-                        <TableColumn @bind-Field="@context.Unit" />
-                        <TableColumn @bind-Field="@context.Quantity">
-                            <Template Context="value">
-                                @if (value.Row.Id > 0)
-                                {
-                                    <BootstrapInput @bind-Value="value.Row.Quantity"
-                                                    AfterBindAfter="() => OnQuantityChanged(value.Row)" />
-                                }
-                            </Template>
-                        </TableColumn>
-                        <TableColumn @bind-Field="@context.UnitPrice">
-                            <Template Context="value">
-                                @if (value.Row.Id > 0)
-                                {
-                                    <BootstrapInput @bind-Value="value.Row.UnitPrice"
-                                                    AfterBindAfter="() => OnUnitPriceChanged(value.Row)" />
-                                }
-                            </Template>
-                        </TableColumn>
-                        <TableColumn @bind-Field="@context.Amount">
-                            <Template Context="value">
-                                @if (value.Row.Id > 0)
-                                {
-                                    <BootstrapInput @bind-Value="value.Row.Amount"
-                                                    AfterBindAfter="() => OnAmountChanged(value.Row)" />
-                                }
-                            </Template>
-                        </TableColumn>
-                        <TableColumn @bind-Field="@context.Remark">
-                            <Template Context="value">
-                                @if (value.Row.Id > 0)
-                                {
-                                    <BootstrapInput @bind-Value="value.Row.Remark" />
-                                }
-                            </Template>
-                        </TableColumn>
-                    </TableColumns>
-                    <TableFooter>
-                        <TableFooterCell colspan="6" Text="合计：" Align="Alignment.Right" />
-                        <TableFooterCell colspan="1"
-                                         Text="@CurrentOrder?.Details.Where(d => d.Id > 0).Sum(d => d.Quantity).ToString("N2")" />
-                        <TableFooterCell colspan="1" Text="" />
-                        <TableFooterCell colspan="1"
-                                         Text="@CurrentOrder?.Details.Where(d => d.Id > 0).Sum(d => d.Amount).ToString("N2")" />
-                        <TableFooterCell colspan="1" Text="" />
-                    </TableFooter>
-                    <RowButtonTemplate>
-                        @if (context.Id > 0)
+            <div class="order-body flex-grow-1 overflow-auto p-3">
+                <div class="card mb-3">
+                    <div class="card-header py-2">
+                        <span class="fw-bold">基本信息</span>
+                    </div>
+                    <div class="card-body">
+                        <Row ItemsPerRow="ItemsPerRow.Three">
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>单据编号</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.OrderNo" IsDisabled="true" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>订单日期</BootstrapInputGroupLabel>
+                                <DateTimePicker @bind-Value="CurrentOrder.OrderDate" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>客户名称</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.CustomerName" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>销售部门</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.SalesDept" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>业务员</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.SalesPerson" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>客户联系人</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.ContactPerson" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>联系电话</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.ContactPhone" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>收货地址</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.DeliveryAddress" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>运输方式</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.ShippingMethod" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>订单金额</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.TotalAmount" IsDisabled="true" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>状态</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.Status" IsDisabled="true" />
+                            </BootstrapInputGroup>
+                            <BootstrapInputGroup>
+                                <BootstrapInputGroupLabel>备注</BootstrapInputGroupLabel>
+                                <BootstrapInput @bind-Value="CurrentOrder.Remark" IsDisabled="!IsEditMode" />
+                            </BootstrapInputGroup>
+                        </Row>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header py-2 d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">明细信息</span>
+                        @if (IsEditMode)
                         {
-                            <Button Text="删除" Color="Color.Danger" OnClick="() => DeleteDetail(context)" />
+                            <div class="btn-group">
+                                <Button Text="增行" Icon="fa fa-plus" Color="Color.Primary" OnClick="OpenProductModal" Size="Size.Small" />
+                                <Button Text="删行" Icon="fa fa-minus" Color="Color.Danger" OnClick="OnDeleteRowsClick" Size="Size.Small" />
+                            </div>
                         }
-                    </RowButtonTemplate>
-                </Table>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-container">
+                            <Table TItem="OrderDetail" Items="DisplayDetails" IsBordered="true" IsStriped="true" ShowToolbar="false"
+                                   ShowRefresh="false" ShowDefaultButtons="false" ShowLineNo="true" ShowAddButton="false"
+                                   ShowEditButton="false" ShowDeleteButton="false" ShowExtendButtons="false" @ref="OrderDetailTable"
+                                   IsFixedHeader="true" IsMultipleSelect="true" ScrollMode="ScrollMode.Virtual" ShowFooter="true"
+                                   IsFixedFooter="true" Height="@TableHeight" RowHeight="@RowHeight" PageItems="@PageItems">
+                                <TableColumns>
+                                    <TableColumn @bind-Field="@context.ProductCode" />
+                                    <TableColumn @bind-Field="@context.ProductName" />
+                                    <TableColumn @bind-Field="@context.Specification" />
+                                    <TableColumn @bind-Field="@context.Unit" />
+                                    <TableColumn @bind-Field="@context.Quantity">
+                                        <Template Context="value">
+                                            @if (value.Row.Id > 0)
+                                            {
+                                                <BootstrapInput @bind-Value="value.Row.Quantity" IsDisabled="!IsEditMode"
+                                                                AfterBindAfter="() => OnQuantityChanged(value.Row)" />
+                                            }
+                                        </Template>
+                                    </TableColumn>
+                                    <TableColumn @bind-Field="@context.UnitPrice">
+                                        <Template Context="value">
+                                            @if (value.Row.Id > 0)
+                                            {
+                                                <BootstrapInput @bind-Value="value.Row.UnitPrice" IsDisabled="!IsEditMode"
+                                                                AfterBindAfter="() => OnUnitPriceChanged(value.Row)" />
+                                            }
+                                        </Template>
+                                    </TableColumn>
+                                    <TableColumn @bind-Field="@context.Amount">
+                                        <Template Context="value">
+                                            @if (value.Row.Id > 0)
+                                            {
+                                                <BootstrapInput @bind-Value="value.Row.Amount" IsDisabled="!IsEditMode"
+                                                                AfterBindAfter="() => OnAmountChanged(value.Row)" />
+                                            }
+                                        </Template>
+                                    </TableColumn>
+                                    <TableColumn @bind-Field="@context.Remark">
+                                        <Template Context="value">
+                                            @if (value.Row.Id > 0)
+                                            {
+                                                <BootstrapInput @bind-Value="value.Row.Remark" IsDisabled="!IsEditMode" />
+                                            }
+                                        </Template>
+                                    </TableColumn>
+                                </TableColumns>
+                                <TableFooter>
+                                    <TableFooterCell colspan="6" Text="合计：" Align="Alignment.Right" />
+                                    <TableFooterCell colspan="1"
+                                                     Text="@CurrentOrder.Details.Where(d => d.Id > 0).Sum(d => d.Quantity).ToString("N2")" />
+                                    <TableFooterCell colspan="1" Text="" />
+                                    <TableFooterCell colspan="1"
+                                                     Text="@CurrentOrder.Details.Where(d => d.Id > 0).Sum(d => d.Amount).ToString("N2")" />
+                                    <TableFooterCell colspan="1" Text="" />
+                                </TableFooter>
+                                <RowButtonTemplate>
+                                    @if (context.Id > 0 && IsEditMode)
+                                    {
+                                        <Button Text="删除" Color="Color.Danger" Size="Size.Small" OnClick="() => DeleteDetail(context)" />
+                                    }
+                                </RowButtonTemplate>
+                            </Table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="order-footer d-flex justify-content-end gap-2 px-3 py-2 border-top bg-light">
+                <Button Text="返回" Icon="fa fa-arrow-left" OnClick="GoBack" Color="Color.Secondary" />
+                @if (IsEditMode)
+                {
+                    <Button Text="保存" Icon="fa fa-save" OnClick="OnSave" Color="Color.Primary" />
+                }
             </div>
         </div>
-    </div>
-
-    <div class="position-fixed bottom-0 bg-white border-top py-2 px-4 d-flex justify-content-end"
-         style="z-index: 999; left: 200px; right: 0;">
-        <div class="btn-group bottom-buttons">
-            <Button Text="返回" OnClick="GoBack" Color="Color.Secondary" />
-            <Button Text="保存" OnClick="SaveOrder" />
-        </div>
-    </div>
+    }
 </div>
 
 <div class="@(IsProductModalOpen ? "d-block" : "d-none")"
@@ -137,6 +184,7 @@
          @onclick:stopPropagation="true">
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h5 class="mb-0">商品参照</h5>
+            <Button Text="关闭" Icon="fa fa-times" OnClick="CloseProductModal" Color="Color.Secondary" />
         </div>
         <div class="mb-2">
             <BootstrapInput Placeholder="搜索产品名称或编码" @bind-Value="@ProductSearchText" />
@@ -163,3 +211,21 @@
         </div>
     </div>
 </div>
+
+<style>
+    .order-detail-page .card {
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    .order-detail-page .card-header {
+        background-color: #f8f9fa;
+    }
+
+    .order-detail-page .table-container {
+        padding: 0.5rem;
+    }
+
+    .order-toolbar .btn {
+        min-width: 80px;
+    }
+</style>
