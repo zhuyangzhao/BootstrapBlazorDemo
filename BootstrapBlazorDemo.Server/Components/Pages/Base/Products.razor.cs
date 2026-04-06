@@ -1,6 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
-using FreeSql;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Base;
@@ -10,7 +10,7 @@ public partial class Products : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private IProductRepository? ProductRepo { get; set; }
 
     private List<Product> ProductList { get; set; } = new();
     private Product SearchModel = new();
@@ -22,8 +22,8 @@ public partial class Products : ComponentBase
 
     private async Task LoadDataAsync()
     {
-        if (fsql == null) return;
-        ProductList = await fsql.Select<Product>().ToListAsync();
+        if (ProductRepo == null) return;
+        ProductList = await ProductRepo.GetAllAsync();
     }
 
     private void AddProduct()
@@ -44,18 +44,18 @@ public partial class Products : ComponentBase
     {
         if (type == ItemChangedType.Add)
         {
-            await fsql!.Insert(item).ExecuteAffrowsAsync();
+            await ProductRepo!.InsertAsync(item);
         }
         else
         {
-            await fsql!.Update<Product>().SetSource(item).ExecuteAffrowsAsync();
+            await ProductRepo!.UpdateAsync(item);
         }
         await LoadDataAsync();
     }
 
     private async Task OnDelete(Product item)
     {
-        await fsql!.Delete<Product>().Where(p => p.Id == item.Id).ExecuteAffrowsAsync();
+        await ProductRepo!.DeleteAsync(item.Id);
         await LoadDataAsync();
     }
 }

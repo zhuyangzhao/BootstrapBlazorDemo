@@ -1,7 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services;
-using FreeSql;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -12,7 +11,7 @@ public partial class Config : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 10, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private ISysConfigRepository? ConfigRepo { get; set; }
 
     [Inject]
     private IJSRuntime? JsRuntime { get; set; }
@@ -25,22 +24,14 @@ public partial class Config : ComponentBase
 
     private Table<SysConfig>? ConfigTable { get; set; }
 
-    private Task<QueryData<SysConfig>> OnQueryAsync(QueryPageOptions options)
+    private async Task<QueryData<SysConfig>> OnQueryAsync(QueryPageOptions options)
     {
-        if (fsql == null)
+        if (ConfigRepo == null)
         {
-            return Task.FromResult(new QueryData<SysConfig>());
+            return new QueryData<SysConfig>();
         }
 
-        var select = fsql.Select<SysConfig>();
-        var total = select.CountAsync().Result;
-        var items = select.Page(options.PageIndex, options.PageItems).ToListAsync().Result;
-
-        return Task.FromResult(new QueryData<SysConfig>
-        {
-            Items = items,
-            TotalCount = (int)total
-        });
+        return await ConfigRepo.GetPagedAsync(options);
     }
 
     private async Task OnAddClick()
@@ -112,7 +103,7 @@ public partial class Config : ComponentBase
         {
             foreach (var item in items)
             {
-                await fsql!.Delete<SysConfig>().Where(c => c.Id == item.Id).ExecuteAffrowsAsync();
+                await ConfigRepo!.DeleteAsync(item.Id);
             }
             ConfigService?.Refresh();
             await ConfigTable?.QueryAsync()!;
@@ -135,11 +126,11 @@ public partial class Config : ComponentBase
         {
             if (type == ItemChangedType.Add)
             {
-                await fsql!.Insert(item).ExecuteAffrowsAsync();
+                await ConfigRepo!.InsertAsync(item);
             }
             else
             {
-                await fsql!.Update<SysConfig>().SetSource(item).ExecuteAffrowsAsync();
+                await ConfigRepo!.UpdateAsync(item);
             }
             ConfigService?.Refresh();
             return true;

@@ -1,6 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
-using FreeSql;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sys;
@@ -10,7 +10,7 @@ public partial class Roles : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 10, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private ISysRoleRepository? RoleRepo { get; set; }
 
     private List<SysRole> RoleList { get; set; } = new();
 
@@ -21,8 +21,8 @@ public partial class Roles : ComponentBase
 
     private async Task LoadDataAsync()
     {
-        if (fsql == null) return;
-        RoleList = await fsql.Select<SysRole>().ToListAsync();
+        if (RoleRepo == null) return;
+        RoleList = await RoleRepo.GetAllAsync();
     }
 
     private void AddRole()
@@ -42,18 +42,18 @@ public partial class Roles : ComponentBase
     {
         if (type == ItemChangedType.Add)
         {
-            await fsql!.Insert(item).ExecuteAffrowsAsync();
+            await RoleRepo!.InsertAsync(item);
         }
         else
         {
-            await fsql!.Update<SysRole>().SetSource(item).ExecuteAffrowsAsync();
+            await RoleRepo!.UpdateAsync(item);
         }
         await LoadDataAsync();
     }
 
     private async Task OnDelete(SysRole item)
     {
-        await fsql!.Delete<SysRole>().Where(r => r.Id == item.Id).ExecuteAffrowsAsync();
+        await RoleRepo!.DeleteAsync(item.Id);
         await LoadDataAsync();
     }
 }

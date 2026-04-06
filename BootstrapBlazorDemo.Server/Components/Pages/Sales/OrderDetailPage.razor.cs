@@ -1,7 +1,7 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
+using BootstrapBlazorDemo.Server.Services;
 using BootstrapBlazorDemo.Server.Services.Document;
-using FreeSql;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sales;
@@ -16,7 +16,10 @@ public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
     public string? EditQuery { get; set; }
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private IOrderRepository? OrderRepo { get; set; }
+
+    [Inject]
+    private IProductRepository? ProductRepo { get; set; }
 
     public bool IsProductModalOpen { get; set; }
 
@@ -57,19 +60,15 @@ public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
 
     protected override async Task OnInitializedAsync()
     {
-        if (fsql == null) return;
+        if (OrderRepo == null) return;
 
         if (Id > 0)
         {
-            Document = await fsql.Select<OrderMain>()
-                .Where(o => o.Id == Id)
-                .FirstAsync();
+            Document = await OrderRepo.GetByIdAsync(Id);
 
             if (Document != null)
             {
-                var details = await fsql.Select<OrderDetail>()
-                    .Where(d => d.MainId == Id)
-                    .ToListAsync();
+                var details = await OrderRepo.GetDetailsByMainIdAsync(Id);
                 Document.Details = details;
             }
         }
@@ -96,9 +95,9 @@ public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
 
     private async Task LoadProductsAsync()
     {
-        if (fsql != null)
+        if (ProductRepo != null)
         {
-            AllProducts = await fsql.Select<Product>().ToListAsync();
+            AllProducts = await ProductRepo.GetAllAsync();
         }
     }
 
@@ -226,7 +225,7 @@ public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
 
     private async Task SaveToDatabaseAsync()
     {
-        if (fsql == null || Document == null) return;
+        if (OrderRepo == null || Document == null) return;
 
         CalculateTotalAmount();
 
@@ -247,21 +246,13 @@ public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
                 Status = Document.Status,
                 Remark = Document.Remark
             };
-            await fsql.Insert(newOrder).ExecuteAffrowsAsync();
-            Document.Id = newOrder.Id;
+            var inserted = await OrderRepo.InsertAsync(newOrder);
+            Document.Id = inserted.Id;
             Document.IsNew = false;
         }
         else
         {
-            await fsql.Update<OrderMain>().SetSource(Document).ExecuteAffrowsAsync();
-        }
-
-        await fsql.Delete<OrderDetail>().Where(d => d.MainId == Document.Id).ExecuteAffrowsAsync();
-
-        foreach (var detail in Document.Details.Where(d => d.Id > 0))
-        {
-            detail.MainId = Document.Id;
-            await fsql.Insert(detail).ExecuteAffrowsAsync();
+            await OrderRepo.UpdateAsync(Document);
         }
 
         IsEditMode = false;

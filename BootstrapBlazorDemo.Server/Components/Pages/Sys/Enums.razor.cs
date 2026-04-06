@@ -1,7 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services;
-using FreeSql;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -12,7 +11,10 @@ public partial class Enums : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 10, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private ISysEnumTypeRepository? EnumTypeRepo { get; set; }
+
+    [Inject]
+    private ISysEnumItemRepository? EnumItemRepo { get; set; }
 
     [Inject]
     private EnumCacheService? EnumCache { get; set; }
@@ -34,34 +36,22 @@ public partial class Enums : ComponentBase
 
     private async Task LoadDataAsync()
     {
-        if (fsql == null) return;
-        EnumTypeList = await fsql.Select<SysEnumType>().ToListAsync();
+        if (EnumTypeRepo == null) return;
+        EnumTypeList = await EnumTypeRepo.GetAllAsync();
     }
 
     private async Task<QueryData<SysEnumType>> OnQueryEnumType(QueryPageOptions options)
     {
-        if (fsql == null) return new QueryData<SysEnumType>();
-
-        var select = fsql.Select<SysEnumType>();
-        var total = await select.CountAsync();
-        var items = await select.Page(options.PageIndex, options.PageItems).ToListAsync();
-
-        return new QueryData<SysEnumType>
-        {
-            Items = items,
-            TotalCount = (int)total
-        };
+        if (EnumTypeRepo == null) return new QueryData<SysEnumType>();
+        return await EnumTypeRepo.GetPagedAsync(options);
     }
 
     private async Task SelectType(SysEnumType type)
     {
         SelectedType = type;
-        if (fsql != null)
+        if (EnumItemRepo != null)
         {
-            SelectedItems = await fsql.Select<SysEnumItem>()
-                .Where(i => i.EnumTypeId == type.Id)
-                .OrderBy(i => i.Sort)
-                .ToListAsync();
+            SelectedItems = await EnumItemRepo.GetByTypeIdAsync(type.Id);
         }
     }
 
@@ -73,7 +63,7 @@ public partial class Enums : ComponentBase
             Description = "",
             CreateTime = DateTime.Now
         };
-        await fsql!.Insert(newType).ExecuteAffrowsAsync();
+        await EnumTypeRepo!.InsertAsync(newType);
         EnumCache?.Refresh();
         await LoadDataAsync();
     }
@@ -84,11 +74,11 @@ public partial class Enums : ComponentBase
         {
             if (type == ItemChangedType.Add)
             {
-                await fsql!.Insert(item).ExecuteAffrowsAsync();
+                await EnumTypeRepo!.InsertAsync(item);
             }
             else
             {
-                await fsql!.Update<SysEnumType>().SetSource(item).ExecuteAffrowsAsync();
+                await EnumTypeRepo!.UpdateAsync(item);
             }
             EnumCache?.Refresh();
             return true;
@@ -110,8 +100,12 @@ public partial class Enums : ComponentBase
         var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除枚举类型 [{item.Name}] 吗？\n这将同时删除该类型下的所有枚举项。");
         if (confirmed)
         {
-            await fsql!.Delete<SysEnumItem>().Where(i => i.EnumTypeId == item.Id).ExecuteAffrowsAsync();
-            await fsql!.Delete<SysEnumType>().Where(t => t.Id == item.Id).ExecuteAffrowsAsync();
+            var items = await EnumItemRepo!.GetByTypeIdAsync(item.Id);
+            foreach (var i in items)
+            {
+                await EnumItemRepo.DeleteAsync(i.Id);
+            }
+            await EnumTypeRepo!.DeleteAsync(item.Id);
             EnumCache?.Refresh();
             await LoadDataAsync();
         }
@@ -127,8 +121,12 @@ public partial class Enums : ComponentBase
 
         foreach (var item in itemList)
         {
-            await fsql!.Delete<SysEnumItem>().Where(i => i.EnumTypeId == item.Id).ExecuteAffrowsAsync();
-            await fsql!.Delete<SysEnumType>().Where(t => t.Id == item.Id).ExecuteAffrowsAsync();
+            var enumItems = await EnumItemRepo!.GetByTypeIdAsync(item.Id);
+            foreach (var ei in enumItems)
+            {
+                await EnumItemRepo.DeleteAsync(ei.Id);
+            }
+            await EnumTypeRepo!.DeleteAsync(item.Id);
         }
         EnumCache?.Refresh();
         await LoadDataAsync();
@@ -146,7 +144,7 @@ public partial class Enums : ComponentBase
             Sort = 0,
             CreateTime = DateTime.Now
         };
-        await fsql!.Insert(newItem).ExecuteAffrowsAsync();
+        await EnumItemRepo!.InsertAsync(newItem);
         await SelectType(SelectedType);
     }
 
@@ -156,11 +154,11 @@ public partial class Enums : ComponentBase
         {
             if (type == ItemChangedType.Add)
             {
-                await fsql!.Insert(item).ExecuteAffrowsAsync();
+                await EnumItemRepo!.InsertAsync(item);
             }
             else
             {
-                await fsql!.Update<SysEnumItem>().SetSource(item).ExecuteAffrowsAsync();
+                await EnumItemRepo!.UpdateAsync(item);
             }
             return true;
         }
@@ -181,7 +179,7 @@ public partial class Enums : ComponentBase
         var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除枚举项 [{item.Name}] 吗？");
         if (confirmed)
         {
-            await fsql!.Delete<SysEnumItem>().Where(i => i.Id == item.Id).ExecuteAffrowsAsync();
+            await EnumItemRepo!.DeleteAsync(item.Id);
             if (SelectedType != null)
             {
                 await SelectType(SelectedType);
@@ -199,7 +197,7 @@ public partial class Enums : ComponentBase
 
         foreach (var item in itemList)
         {
-            await fsql!.Delete<SysEnumItem>().Where(i => i.Id == item.Id).ExecuteAffrowsAsync();
+            await EnumItemRepo!.DeleteAsync(item.Id);
         }
         if (SelectedType != null)
         {

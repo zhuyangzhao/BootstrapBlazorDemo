@@ -1,6 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
-using FreeSql;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Base;
@@ -10,7 +10,7 @@ public partial class Suppliers : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private ISupplierRepository? SupplierRepo { get; set; }
 
     private List<Supplier> SupplierList { get; set; } = new();
     private Supplier SearchModel = new();
@@ -22,8 +22,8 @@ public partial class Suppliers : ComponentBase
 
     private async Task LoadDataAsync()
     {
-        if (fsql == null) return;
-        SupplierList = await fsql.Select<Supplier>().ToListAsync();
+        if (SupplierRepo == null) return;
+        SupplierList = await SupplierRepo.GetAllAsync();
     }
 
     private void AddSupplier()
@@ -48,18 +48,18 @@ public partial class Suppliers : ComponentBase
     {
         if (type == ItemChangedType.Add)
         {
-            await fsql!.Insert(item).ExecuteAffrowsAsync();
+            await SupplierRepo!.InsertAsync(item);
         }
         else
         {
-            await fsql!.Update<Supplier>().SetSource(item).ExecuteAffrowsAsync();
+            await SupplierRepo!.UpdateAsync(item);
         }
         await LoadDataAsync();
     }
 
     private async Task OnDelete(Supplier item)
     {
-        await fsql!.Delete<Supplier>().Where(s => s.Id == item.Id).ExecuteAffrowsAsync();
+        await SupplierRepo!.DeleteAsync(item.Id);
         await LoadDataAsync();
     }
 }

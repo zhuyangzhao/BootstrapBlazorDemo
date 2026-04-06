@@ -34,6 +34,18 @@ var fsql = new FreeSqlBuilder()
 
 builder.Services.AddSingleton<IFreeSql>(fsql);
 
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<ISysConfigRepository, SysConfigRepository>();
+builder.Services.AddScoped<ISysUserRepository, SysUserRepository>();
+builder.Services.AddScoped<ISysRoleRepository, SysRoleRepository>();
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
+builder.Services.AddScoped<ISysLogRepository, SysLogRepository>();
+builder.Services.AddScoped<ISysEnumTypeRepository, SysEnumTypeRepository>();
+builder.Services.AddScoped<ISysEnumItemRepository, SysEnumItemRepository>();
+
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<DbInitializer>();
 builder.Services.AddSingleton<EnumCacheService>();

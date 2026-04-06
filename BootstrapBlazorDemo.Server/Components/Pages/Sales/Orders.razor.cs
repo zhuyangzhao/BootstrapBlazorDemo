@@ -1,7 +1,7 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
+using BootstrapBlazorDemo.Server.Services;
 using BootstrapBlazorDemo.Server.Services.Document;
-using FreeSql;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -12,7 +12,7 @@ public partial class Orders : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30, 40, 50, 100 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private IOrderRepository? OrderRepo { get; set; }
 
     [Inject]
     private NavigationManager? NavManager { get; set; }
@@ -30,27 +30,12 @@ public partial class Orders : ComponentBase
 
     private async Task<QueryData<OrderMain>> OnQueryAsync(QueryPageOptions options)
     {
-        if (fsql == null)
+        if (OrderRepo == null)
         {
             return new QueryData<OrderMain>();
         }
 
-        var select = fsql.Select<OrderMain>();
-
-        var total = await select.CountAsync();
-
-        select = select.OrderByDescending(o => o.OrderDate);
-
-        var pagedItems = await select.Page(options.PageIndex, options.PageItems).ToListAsync();
-
-        return new QueryData<OrderMain>()
-        {
-            Items = pagedItems,
-            TotalCount = (int)total,
-            IsFiltered = false,
-            IsSorted = false,
-            IsSearch = true
-        };
+        return await OrderRepo.GetPagedAsync(options);
     }
 
     private void AddOrder()
@@ -84,7 +69,6 @@ public partial class Orders : ComponentBase
 
         var selectedOrders = TableRef.SelectedRows.ToList();
 
-        var canDeleteOrders = selectedOrders.Where(o => DocService?.CanDelete(o) == true).ToList();
         var cannotDeleteOrders = selectedOrders.Where(o => DocService?.CanDelete(o) != true).ToList();
 
         if (cannotDeleteOrders.Any())
@@ -147,14 +131,10 @@ public partial class Orders : ComponentBase
 
     private async Task<bool> OnDeleteAsync(IEnumerable<OrderMain> orders)
     {
-        if (fsql == null) return false;
+        if (OrderRepo == null) return false;
 
         var orderList = orders.ToList();
-        foreach (var order in orderList)
-        {
-            await fsql.Delete<OrderDetail>().Where(d => d.MainId == order.Id).ExecuteAffrowsAsync();
-            await fsql.Delete<OrderMain>().Where(o => o.Id == order.Id).ExecuteAffrowsAsync();
-        }
-        return true;
+        var ids = orderList.Select(o => o.Id).ToList();
+        return await OrderRepo.DeleteWithDetailsAsync(ids);
     }
 }

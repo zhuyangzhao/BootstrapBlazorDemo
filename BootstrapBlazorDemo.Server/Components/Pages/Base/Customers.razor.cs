@@ -1,6 +1,6 @@
 using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
-using FreeSql;
+using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Base;
@@ -10,7 +10,7 @@ public partial class Customers : ComponentBase
     private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
 
     [Inject]
-    private IFreeSql? fsql { get; set; }
+    private ICustomerRepository? CustomerRepo { get; set; }
 
     private List<Customer> CustomerList { get; set; } = new();
     private Customer SearchModel = new();
@@ -22,8 +22,8 @@ public partial class Customers : ComponentBase
 
     private async Task LoadDataAsync()
     {
-        if (fsql == null) return;
-        CustomerList = await fsql.Select<Customer>().ToListAsync();
+        if (CustomerRepo == null) return;
+        CustomerList = await CustomerRepo.GetAllAsync();
     }
 
     private void AddCustomer()
@@ -48,18 +48,18 @@ public partial class Customers : ComponentBase
     {
         if (type == ItemChangedType.Add)
         {
-            await fsql!.Insert(item).ExecuteAffrowsAsync();
+            await CustomerRepo!.InsertAsync(item);
         }
         else
         {
-            await fsql!.Update<Customer>().SetSource(item).ExecuteAffrowsAsync();
+            await CustomerRepo!.UpdateAsync(item);
         }
         await LoadDataAsync();
     }
 
     private async Task OnDelete(Customer item)
     {
-        await fsql!.Delete<Customer>().Where(c => c.Id == item.Id).ExecuteAffrowsAsync();
+        await CustomerRepo!.DeleteAsync(item.Id);
         await LoadDataAsync();
     }
 }
