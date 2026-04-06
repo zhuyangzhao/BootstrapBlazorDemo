@@ -2,6 +2,7 @@ using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Base;
 
@@ -12,54 +13,103 @@ public partial class Customers : ComponentBase
     [Inject]
     private ICustomerRepository? CustomerRepo { get; set; }
 
-    private List<Customer> CustomerList { get; set; } = new();
-    private Customer SearchModel = new();
+    [Inject]
+    private IJSRuntime? JsRuntime { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadDataAsync();
-    }
+    [Inject]
+    private SwalService? Swal { get; set; }
 
-    private async Task LoadDataAsync()
-    {
-        if (CustomerRepo == null) return;
-        CustomerList = await CustomerRepo.GetAllAsync();
-    }
+    private Table<Customer>? CustomerTable { get; set; }
 
-    private void AddCustomer()
+    private async Task<QueryData<Customer>> OnQueryAsync(QueryPageOptions options)
     {
-        var newCustomer = new Customer
+        if (CustomerRepo == null)
         {
-            Code = $"C{DateTime.Now:HHmmss}",
-            Name = "新客户",
-            Contact = "",
-            Phone = "",
-            Email = "",
-            Address = "",
-            Category = "普通客户",
-            CreditLevel = "A",
-            Status = "正常",
-            CreateTime = DateTime.Now
-        };
-        CustomerList.Insert(0, newCustomer);
-    }
-
-    private async Task OnSave(Customer item, ItemChangedType type)
-    {
-        if (type == ItemChangedType.Add)
-        {
-            await CustomerRepo!.InsertAsync(item);
+            return new QueryData<Customer>();
         }
-        else
-        {
-            await CustomerRepo!.UpdateAsync(item);
-        }
-        await LoadDataAsync();
+
+        return await CustomerRepo.GetPagedAsync(options);
     }
 
-    private async Task OnDelete(Customer item)
+    private async Task OnAddClick()
     {
-        await CustomerRepo!.DeleteAsync(item.Id);
-        await LoadDataAsync();
+        await CustomerTable?.AddAsync()!;
+    }
+
+    private async Task OnEditClick()
+    {
+        if (CustomerTable?.SelectedRows.Any() == true)
+        {
+            await CustomerTable.EditAsync();
+        }
+    }
+
+    private async Task OnDeleteClick()
+    {
+        if (CustomerTable?.SelectedRows.Any() != true) return;
+
+        var selectedRows = CustomerTable.SelectedRows.ToList();
+        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除选中的 {selectedRows.Count} 个客户吗？");
+        if (confirmed)
+        {
+            await ExecuteDelete(selectedRows);
+        }
+    }
+
+    private async Task OnRowEdit(Customer item)
+    {
+        await CustomerTable?.EditAsync()!;
+    }
+
+    private async Task OnRowDelete(Customer item)
+    {
+        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除客户 [{item.Name}] 吗？");
+        if (confirmed)
+        {
+            await ExecuteDelete(new List<Customer> { item });
+        }
+    }
+
+    private async Task ExecuteDelete(List<Customer> items)
+    {
+        try
+        {
+            foreach (var item in items)
+            {
+                await CustomerRepo!.DeleteAsync(item.Id);
+            }
+            await CustomerTable?.QueryAsync()!;
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Success,
+                Title = "删除成功",
+                Content = "数据已删除"
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Console.WriteLine($"Delete error: {ex.Message}");
+        }
+    }
+
+    private async Task<bool> OnSaveAsync(Customer item, ItemChangedType type)
+    {
+        try
+        {
+            if (type == ItemChangedType.Add)
+            {
+                await CustomerRepo!.InsertAsync(item);
+            }
+            else
+            {
+                await CustomerRepo!.UpdateAsync(item);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Console.WriteLine($"Save error: {ex.Message}");
+            return false;
+        }
     }
 }

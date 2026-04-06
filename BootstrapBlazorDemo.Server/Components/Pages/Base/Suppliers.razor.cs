@@ -2,6 +2,7 @@ using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Base;
 
@@ -12,54 +13,103 @@ public partial class Suppliers : ComponentBase
     [Inject]
     private ISupplierRepository? SupplierRepo { get; set; }
 
-    private List<Supplier> SupplierList { get; set; } = new();
-    private Supplier SearchModel = new();
+    [Inject]
+    private IJSRuntime? JsRuntime { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadDataAsync();
-    }
+    [Inject]
+    private SwalService? Swal { get; set; }
 
-    private async Task LoadDataAsync()
-    {
-        if (SupplierRepo == null) return;
-        SupplierList = await SupplierRepo.GetAllAsync();
-    }
+    private Table<Supplier>? SupplierTable { get; set; }
 
-    private void AddSupplier()
+    private async Task<QueryData<Supplier>> OnQueryAsync(QueryPageOptions options)
     {
-        var newSupplier = new Supplier
+        if (SupplierRepo == null)
         {
-            Code = $"S{DateTime.Now:HHmmss}",
-            Name = "新供应商",
-            Contact = "",
-            Phone = "",
-            Email = "",
-            Address = "",
-            Category = "普通供应商",
-            CreditLevel = "A",
-            Status = "正常",
-            CreateTime = DateTime.Now
-        };
-        SupplierList.Insert(0, newSupplier);
-    }
-
-    private async Task OnSave(Supplier item, ItemChangedType type)
-    {
-        if (type == ItemChangedType.Add)
-        {
-            await SupplierRepo!.InsertAsync(item);
+            return new QueryData<Supplier>();
         }
-        else
-        {
-            await SupplierRepo!.UpdateAsync(item);
-        }
-        await LoadDataAsync();
+
+        return await SupplierRepo.GetPagedAsync(options);
     }
 
-    private async Task OnDelete(Supplier item)
+    private async Task OnAddClick()
     {
-        await SupplierRepo!.DeleteAsync(item.Id);
-        await LoadDataAsync();
+        await SupplierTable?.AddAsync()!;
+    }
+
+    private async Task OnEditClick()
+    {
+        if (SupplierTable?.SelectedRows.Any() == true)
+        {
+            await SupplierTable.EditAsync();
+        }
+    }
+
+    private async Task OnDeleteClick()
+    {
+        if (SupplierTable?.SelectedRows.Any() != true) return;
+
+        var selectedRows = SupplierTable.SelectedRows.ToList();
+        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除选中的 {selectedRows.Count} 个供应商吗？");
+        if (confirmed)
+        {
+            await ExecuteDelete(selectedRows);
+        }
+    }
+
+    private async Task OnRowEdit(Supplier item)
+    {
+        await SupplierTable?.EditAsync()!;
+    }
+
+    private async Task OnRowDelete(Supplier item)
+    {
+        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除供应商 [{item.Name}] 吗？");
+        if (confirmed)
+        {
+            await ExecuteDelete(new List<Supplier> { item });
+        }
+    }
+
+    private async Task ExecuteDelete(List<Supplier> items)
+    {
+        try
+        {
+            foreach (var item in items)
+            {
+                await SupplierRepo!.DeleteAsync(item.Id);
+            }
+            await SupplierTable?.QueryAsync()!;
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Success,
+                Title = "删除成功",
+                Content = "数据已删除"
+            });
+        }
+        catch (Exception ex)
+        {
+            System.Console.WriteLine($"Delete error: {ex.Message}");
+        }
+    }
+
+    private async Task<bool> OnSaveAsync(Supplier item, ItemChangedType type)
+    {
+        try
+        {
+            if (type == ItemChangedType.Add)
+            {
+                await SupplierRepo!.InsertAsync(item);
+            }
+            else
+            {
+                await SupplierRepo!.UpdateAsync(item);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Console.WriteLine($"Save error: {ex.Message}");
+            return false;
+        }
     }
 }
