@@ -1,9 +1,12 @@
+using FreeSql.DataAnnotations;
 using System.ComponentModel;
 
 namespace BootstrapBlazorDemo.Server.Models;
 
+[Table]
 public class Supplier
 {
+    [Column(IsPrimary = true, IsIdentity = true)]
     public int Id { get; set; }
     [DisplayName("供应商编码")]
     public string Code { get; set; } = string.Empty;

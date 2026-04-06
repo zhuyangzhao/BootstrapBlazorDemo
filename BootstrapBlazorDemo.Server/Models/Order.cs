@@ -1,17 +1,21 @@
+using FreeSql.DataAnnotations;
 using System.ComponentModel;
 using BootstrapBlazorDemo.Server.Services.Document;
 
 namespace BootstrapBlazorDemo.Server.Models;
 
+[Table]
 public class OrderMain : IDocument
 {
     private decimal _totalAmount;
     private bool _isNew;
     
+    [Column(IsPrimary = true, IsIdentity = true)]
+    public int Id { get; set; }
+
     public string DocumentType => "SalesOrder";
     public bool IsNew { get => _isNew; set => _isNew = value; }
-    
-    public int Id { get; set; }
+
     [DisplayName("订单编码")]
     public string OrderNo { get; set; } = string.Empty;
     [DisplayName("订单日期")]
@@ -43,12 +47,14 @@ public class OrderMain : IDocument
     public List<OrderDetail> Details { get; set; } = new();
 }
 
+[Table]
 public class OrderDetail
 {
     private decimal _quantity;
     private decimal _unitPrice;
     private decimal _amount;
 
+    [Column(IsPrimary = true, IsIdentity = true)]
     public int Id { get; set; }
     public int MainId { get; set; }
     public int ProductId { get; set; }

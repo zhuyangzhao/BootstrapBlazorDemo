@@ -1,7 +1,6 @@
 @page "/base/customers"
 @attribute [TabItemOption(Text = "客户管理")]
 @using BootstrapBlazor.Components
-@using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 
 <PageTitle>客户管理</PageTitle>
@@ -11,13 +10,13 @@
 <div class="mt-3">
     <Table TItem="Customer" Items="CustomerList" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
-           ShowDefaultButtons="true" ShowSearch="true">
+           ShowDefaultButtons="true" ShowSearch="true" OnSave="OnSave" OnDelete="OnDelete" SearchModel="@SearchModel">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddCustomer" />
         </TableToolbarTemplate>
         <TableColumns>
-            <TableColumn @bind-Field="@context.Code" />
-            <TableColumn @bind-Field="@context.Name" />
+            <TableColumn @bind-Field="@context.Code" Searchable="true" />
+            <TableColumn @bind-Field="@context.Name" Searchable="true" />
             <TableColumn @bind-Field="@context.Contact" />
             <TableColumn @bind-Field="@context.Phone" />
             <TableColumn @bind-Field="@context.Email" />
@@ -33,34 +32,3 @@
         </TableColumns>
     </Table>
 </div>
-
-@code {
-    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
-
-    private List<Customer> CustomerList { get; set; } = new();
-
-    protected override void OnInitialized()
-    {
-        CustomerList = CustomerData.GetDemoData();
-    }
-
-    private void AddCustomer()
-    {
-        var maxId = CustomerList.Count > 0 ? CustomerList.Max(c => c.Id) : 0;
-        var newCustomer = new Customer
-        {
-            Id = maxId + 1,
-            Code = $"C{(maxId + 1):D3}",
-            Name = "新客户",
-            Contact = "",
-            Phone = "",
-            Email = "",
-            Address = "",
-            Category = "普通客户",
-            CreditLevel = "A",
-            Status = "正常",
-            CreateTime = DateTime.Now
-        };
-        CustomerList.Insert(0, newCustomer);
-    }
-}

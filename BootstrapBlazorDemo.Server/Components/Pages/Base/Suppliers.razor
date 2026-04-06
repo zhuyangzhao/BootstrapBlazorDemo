@@ -1,7 +1,6 @@
 @page "/base/suppliers"
 @attribute [TabItemOption(Text = "供应商管理")]
 @using BootstrapBlazor.Components
-@using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 
 <PageTitle>供应商管理</PageTitle>
@@ -11,13 +10,13 @@
 <div class="mt-3">
     <Table TItem="Supplier" Items="SupplierList" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
-           ShowDefaultButtons="true" ShowSearch="true">
+           ShowDefaultButtons="true" ShowSearch="true" OnSave="OnSave" OnDelete="OnDelete" SearchModel="@SearchModel">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddSupplier" />
         </TableToolbarTemplate>
         <TableColumns>
-            <TableColumn @bind-Field="@context.Code" />
-            <TableColumn @bind-Field="@context.Name" />
+            <TableColumn @bind-Field="@context.Code" Searchable="true" />
+            <TableColumn @bind-Field="@context.Name" Searchable="true" />
             <TableColumn @bind-Field="@context.Contact" />
             <TableColumn @bind-Field="@context.Phone" />
             <TableColumn @bind-Field="@context.Email" />
@@ -34,33 +33,4 @@
     </Table>
 </div>
 
-@code {
-    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
 
-    private List<Supplier> SupplierList { get; set; } = new();
-
-    protected override void OnInitialized()
-    {
-        SupplierList = SupplierData.GetDemoData();
-    }
-
-    private void AddSupplier()
-    {
-        var maxId = SupplierList.Count > 0 ? SupplierList.Max(s => s.Id) : 0;
-        var newSupplier = new Supplier
-        {
-            Id = maxId + 1,
-            Code = $"S{(maxId + 1):D3}",
-            Name = "新供应商",
-            Contact = "",
-            Phone = "",
-            Email = "",
-            Address = "",
-            Category = "普通供应商",
-            CreditLevel = "A",
-            Status = "正常",
-            CreateTime = DateTime.Now
-        };
-        SupplierList.Insert(0, newSupplier);
-    }
-}

@@ -1,9 +1,12 @@
+using FreeSql.DataAnnotations;
 using System.ComponentModel;
 
 namespace BootstrapBlazorDemo.Server.Models;
 
+[Table]
 public class SysUser
 {
+    [Column(IsPrimary = true, IsIdentity = true)]
     public int Id { get; set; }
     [DisplayName("用户名")]
     public string UserName { get; set; } = string.Empty;

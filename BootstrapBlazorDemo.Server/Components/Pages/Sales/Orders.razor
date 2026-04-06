@@ -1,7 +1,6 @@
 @page "/orders"
 @attribute [TabItemOption(Text = "订单管理")]
 @using BootstrapBlazor.Components
-@using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 @using Microsoft.AspNetCore.Components
 
@@ -10,8 +9,8 @@
 <div class="mt-3">
     <Table TItem="OrderMain" IsBordered="true" IsStriped="true" ShowToolbar="true" @ref="TableRef"
            IsPagination="true" PageItemsSource="@PageItemsSource" ShowColumnList="true"
-           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="false"
-           IsMultipleSelect="true"
+           ShowDefaultButtons="false" ShowSearch="true" ShowCardView="true" ShowExtendButtons="true"
+           IsMultipleSelect="true" ShowExtendEditButton="false" ShowExtendDeleteButton="false"
            OnQueryAsync="OnQueryAsync" OnSaveAsync="OnSaveAsync" OnDeleteAsync="OnDeleteAsync">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddOrder" />
@@ -31,5 +30,9 @@
             <TableColumn @bind-Field="@context.Status" />
             <TableColumn @bind-Field="@context.Remark" />
         </TableColumns>
+        <RowButtonTemplate>
+            <TableCellButton Icon="fa fa-edit" Text="编辑" OnClick="() => OnRowEdit(context)" IsVisible="IsRowEditVisible(context)" />
+            <TableCellButton Icon="fa fa-trash" Text="删除" Color="Color.Danger" OnClick="() => OnRowDelete(context)" IsVisible="IsRowDeleteVisible(context)" />
+        </RowButtonTemplate>
     </Table>
 </div>

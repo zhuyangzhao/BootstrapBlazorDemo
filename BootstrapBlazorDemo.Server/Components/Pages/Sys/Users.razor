@@ -1,7 +1,6 @@
 @page "/sys/users"
 @attribute [TabItemOption(Text = "用户管理")]
 @using BootstrapBlazor.Components
-@using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 
 <PageTitle>用户管理</PageTitle>
@@ -11,7 +10,7 @@
 <div class="mt-3">
     <Table TItem="SysUser" Items="UserList" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
-           ShowDefaultButtons="true">
+           ShowDefaultButtons="true" OnSave="OnSave" OnDelete="OnDelete">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddUser" />
         </TableToolbarTemplate>
@@ -36,32 +35,4 @@
     </Table>
 </div>
 
-@code {
-    private static IEnumerable<int> PageItemsSource => new int[] { 15, 20, 30 };
 
-    private List<SysUser> UserList { get; set; } = new();
-    private List<SysRole> RoleList { get; set; } = new();
-
-    private IEnumerable<SelectedItem> RoleItems => RoleList.Select(r => new SelectedItem(r.Id.ToString(), r.RoleName));
-
-    protected override void OnInitialized()
-    {
-        UserList = UserData.GetDemoData();
-        RoleList = RoleData.GetDemoData();
-    }
-
-    private void AddUser()
-    {
-        var newUser = new SysUser
-        {
-            Id = UserList.Count > 0 ? UserList.Max(u => u.Id) + 1 : 1,
-            UserName = "newuser",
-            RealName = "新用户",
-            Password = "123456",
-            RoleId = 5,
-            Status = "启用",
-            CreateTime = DateTime.Now
-        };
-        UserList.Add(newUser);
-    }
-}

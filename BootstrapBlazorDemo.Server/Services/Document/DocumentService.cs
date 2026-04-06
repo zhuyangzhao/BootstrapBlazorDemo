@@ -45,4 +45,18 @@ public class DocumentService
     {
         return button.EnabledCondition(doc);
     }
+
+    public bool CanEdit(IDocument doc)
+    {
+        var config = _registry.GetConfig(doc.DocumentType);
+        var btn = config.Buttons.FirstOrDefault(b => b.Key == "Edit");
+        return btn?.VisibleCondition(doc) ?? false;
+    }
+
+    public bool CanDelete(IDocument doc)
+    {
+        var config = _registry.GetConfig(doc.DocumentType);
+        var btn = config.Buttons.FirstOrDefault(b => b.Key == "Delete");
+        return btn?.VisibleCondition(doc) ?? false;
+    }
 }

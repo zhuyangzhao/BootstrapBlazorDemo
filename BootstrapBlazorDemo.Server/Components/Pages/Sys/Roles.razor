@@ -1,7 +1,6 @@
 @page "/sys/roles"
 @attribute [TabItemOption(Text = "角色管理")]
 @using BootstrapBlazor.Components
-@using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 
 <PageTitle>角色管理</PageTitle>
@@ -11,7 +10,7 @@
 <div class="mt-3">
     <Table TItem="SysRole" Items="RoleList" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
-           ShowDefaultButtons="true">
+           ShowDefaultButtons="true" OnSave="OnSave" OnDelete="OnDelete">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddRole" />
         </TableToolbarTemplate>
@@ -21,7 +20,7 @@
             <TableColumn @bind-Field="@context.Permissions">
                 <Template Context="value">
                     @{
-                        var perms = value.Row.Permissions.Split(',').Length;
+                        var perms = value.Row.Permissions?.Split(',').Length ?? 0;
                     }
                     <span>@perms 个权限</span>
                 </Template>
@@ -39,27 +38,4 @@
     </Table>
 </div>
 
-@code {
-    private static IEnumerable<int> PageItemsSource => new int[] { 10, 20, 30 };
 
-    private List<SysRole> RoleList { get; set; } = new();
-
-    protected override void OnInitialized()
-    {
-        RoleList = RoleData.GetDemoData();
-    }
-
-    private void AddRole()
-    {
-        var newRole = new SysRole
-        {
-            Id = RoleList.Count > 0 ? RoleList.Max(r => r.Id) + 1 : 1,
-            RoleName = "新角色",
-            RoleCode = "newrole",
-            Permissions = "",
-            IsSystem = false,
-            CreateTime = DateTime.Now
-        };
-        RoleList.Add(newRole);
-    }
-}

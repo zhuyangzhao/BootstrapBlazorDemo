@@ -1,12 +1,12 @@
 using BootstrapBlazor.Components;
-using BootstrapBlazorDemo.Server.Data;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services.Document;
+using FreeSql;
 using Microsoft.AspNetCore.Components;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sales;
 
-public partial class OrderDetailPage
+public partial class OrderDetailPage : DocumentDetailBase<OrderMain>
 {
     [Parameter]
     public int Id { get; set; }
@@ -14,6 +14,9 @@ public partial class OrderDetailPage
     [Parameter]
     [SupplyParameterFromQuery(Name = "edit")]
     public string? EditQuery { get; set; }
+
+    [Inject]
+    private IFreeSql? fsql { get; set; }
 
     public bool IsProductModalOpen { get; set; }
 
@@ -52,39 +55,54 @@ public partial class OrderDetailPage
         : AllProducts.Where(p => p.Name.Contains(ProductSearchText, StringComparison.OrdinalIgnoreCase) ||
                                p.Code.Contains(ProductSearchText, StringComparison.OrdinalIgnoreCase));
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        var allOrders = OrderData.GetDemoData();
-        var order = allOrders.FirstOrDefault(o => o.Id == Id);
+        if (fsql == null) return;
 
-        if (order == null)
+        if (Id > 0)
         {
-            order = new OrderMain
+            Document = await fsql.Select<OrderMain>()
+                .Where(o => o.Id == Id)
+                .FirstAsync();
+
+            if (Document != null)
             {
-                Id = Id,
-                OrderNo = $"PO{DateTime.Now:yyyyMMdd}{Id:D3}",
+                var details = await fsql.Select<OrderDetail>()
+                    .Where(d => d.MainId == Id)
+                    .ToListAsync();
+                Document.Details = details;
+            }
+        }
+        else
+        {
+            Document = new OrderMain
+            {
+                Id = 0,
+                OrderNo = $"PO{DateTime.Now:yyyyMMdd}{new Random().Next(100, 999)}",
                 OrderDate = DateTime.Now,
                 Status = "待审核",
                 Details = new List<OrderDetail>(),
                 IsNew = true
             };
-            allOrders.Add(order);
         }
 
-        Document = order;
-
-        if (EditQuery == "true" && DocService != null && Document != null)
+        if (EditQuery == "true" && Document != null)
         {
-            var buttons = DocService.GetButtons(Document, false);
-            var editBtn = buttons.FirstOrDefault(b => b.Key == "Edit");
-            if (editBtn != null && editBtn.VisibleCondition(Document) && editBtn.EnabledCondition(Document))
-            {
-                IsEditMode = true;
-            }
+            IsEditMode = true;
         }
 
-        AllProducts = new List<Product>();
+        await LoadProductsAsync();
     }
+
+    private async Task LoadProductsAsync()
+    {
+        if (fsql != null)
+        {
+            AllProducts = await fsql.Select<Product>().ToListAsync();
+        }
+    }
+
+    protected override string GetListUrl() => "/orders";
 
     private void OnButtonClick(string buttonKey)
     {
@@ -96,19 +114,15 @@ public partial class OrderDetailPage
         }
     }
 
-    protected override string GetListUrl() => "/orders";
-
     private void OpenProductModal()
     {
         ProductSearchText = string.Empty;
-        AllProducts = ProductData.GetDemoData();
         IsProductModalOpen = true;
     }
 
     private void CloseProductModal()
     {
         IsProductModalOpen = false;
-        AllProducts.Clear();
     }
 
     private async Task OnCloseProductModal(IEnumerable<Product> items)
@@ -203,5 +217,53 @@ public partial class OrderDetailPage
     {
         Document?.Details.Remove(item);
         CalculateTotalAmount();
+    }
+
+    public new void OnSave()
+    {
+        _ = SaveToDatabaseAsync();
+    }
+
+    private async Task SaveToDatabaseAsync()
+    {
+        if (fsql == null || Document == null) return;
+
+        CalculateTotalAmount();
+
+        if (Document.IsNew || Document.Id == 0)
+        {
+            var newOrder = new OrderMain
+            {
+                OrderNo = Document.OrderNo,
+                OrderDate = Document.OrderDate,
+                CustomerName = Document.CustomerName,
+                SalesDept = Document.SalesDept,
+                SalesPerson = Document.SalesPerson,
+                ContactPerson = Document.ContactPerson,
+                ContactPhone = Document.ContactPhone,
+                DeliveryAddress = Document.DeliveryAddress,
+                ShippingMethod = Document.ShippingMethod,
+                TotalAmount = Document.TotalAmount,
+                Status = Document.Status,
+                Remark = Document.Remark
+            };
+            await fsql.Insert(newOrder).ExecuteAffrowsAsync();
+            Document.Id = newOrder.Id;
+            Document.IsNew = false;
+        }
+        else
+        {
+            await fsql.Update<OrderMain>().SetSource(Document).ExecuteAffrowsAsync();
+        }
+
+        await fsql.Delete<OrderDetail>().Where(d => d.MainId == Document.Id).ExecuteAffrowsAsync();
+
+        foreach (var detail in Document.Details.Where(d => d.Id > 0))
+        {
+            detail.MainId = Document.Id;
+            await fsql.Insert(detail).ExecuteAffrowsAsync();
+        }
+
+        IsEditMode = false;
     }
 }

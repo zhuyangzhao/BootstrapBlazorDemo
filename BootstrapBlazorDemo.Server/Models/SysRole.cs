@@ -1,9 +1,12 @@
+using FreeSql.DataAnnotations;
 using System.ComponentModel;
 
 namespace BootstrapBlazorDemo.Server.Models;
 
+[Table]
 public class SysRole
 {
+    [Column(IsPrimary = true, IsIdentity = true)]
     public int Id { get; set; }
     [DisplayName("角色名称")]
     public string RoleName { get; set; } = string.Empty;
