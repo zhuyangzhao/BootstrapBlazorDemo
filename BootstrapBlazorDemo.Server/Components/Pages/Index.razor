@@ -1,5 +1,7 @@
+@page "/home"
 @page "/"
-@attribute [TabItemOption(Text = "工作台", Closable = false)]
+@attribute [TabItemOption(Text = "工作台", Icon = "fa-solid fa-home", Closable = false)]
+@attribute [Authorize]
 @using BootstrapBlazorDemo.Server.Data
 @using BootstrapBlazorDemo.Server.Models
 

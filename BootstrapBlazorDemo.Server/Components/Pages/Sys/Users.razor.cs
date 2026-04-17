@@ -15,58 +15,87 @@ public partial class Users : ComponentBase
     [Inject]
     private ISysRoleRepository? RoleRepo { get; set; }
 
-    private List<SysUser> UserList { get; set; } = new();
+    [Inject]
+    private ToastService? Toast { get; set; }
+
     private List<SysRole> RoleList { get; set; } = new();
+    private List<SysUser> AllUserList { get; set; } = new();
 
     private IEnumerable<SelectedItem> RoleItems => RoleList.Select(r => new SelectedItem(r.Id.ToString(), r.RoleName));
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadDataAsync();
-    }
-
-    private async Task LoadDataAsync()
-    {
-        if (UserRepo == null || RoleRepo == null) return;
-        UserList = await UserRepo.GetAllAsync();
-        RoleList = await RoleRepo.GetAllAsync();
-    }
-
-    private void AddUser()
-    {
-        var newUser = new SysUser
+        if (RoleRepo != null)
         {
-            UserName = "newuser",
-            RealName = "新用户",
-            Password = "123456",
-            RoleId = RoleList.FirstOrDefault()?.Id ?? 1,
-            RoleName = RoleList.FirstOrDefault()?.RoleName,
-            Email = "",
-            Phone = "",
-            Status = "启用",
-            CreateTime = DateTime.Now
+            RoleList = await RoleRepo.GetAllAsync();
+        }
+    }
+
+    private async Task<QueryData<SysUser>> OnQueryAsync(QueryPageOptions options)
+    {
+        if (RoleRepo != null)
+        {
+            RoleList = await RoleRepo.GetAllAsync();
+        }
+
+        if (UserRepo == null)
+        {
+            return new QueryData<SysUser>();
+        }
+
+        AllUserList = await UserRepo.GetAllAsync();
+
+        var total = AllUserList.Count;
+        var items = AllUserList.Skip(options.StartIndex).Take(options.PageItems).ToList();
+
+        return new QueryData<SysUser>
+        {
+            Items = items,
+            TotalCount = total,
+            IsSorted = false,
+            IsFiltered = false,
+            IsSearch = false
         };
-        UserList.Insert(0, newUser);
     }
 
-    private async Task OnSave(SysUser item, ItemChangedType type)
+    private async Task<bool> OnSaveAsync(SysUser item, ItemChangedType type)
     {
-        if (type == ItemChangedType.Add)
+        try
         {
-            await UserRepo!.InsertAsync(item);
+            if (type == ItemChangedType.Add)
+            {
+                await UserRepo!.InsertAsync(item);
+            }
+            else
+            {
+                var role = RoleList.FirstOrDefault(r => r.Id == item.RoleId);
+                item.RoleName = role?.RoleName;
+                await UserRepo!.UpdateAsync(item);
+            }
+            RoleList = await RoleRepo!.GetAllAsync();
+            return true;
         }
-        else
+        catch (Exception ex)
         {
-            var role = RoleList.FirstOrDefault(r => r.Id == item.RoleId);
-            item.RoleName = role?.RoleName;
-            await UserRepo!.UpdateAsync(item);
+            System.Diagnostics.Debug.WriteLine($"Save error: {ex.Message}");
+            return false;
         }
-        await LoadDataAsync();
     }
 
-    private async Task OnDelete(SysUser item)
+    private async Task<bool> OnDelete(IEnumerable<SysUser> items)
     {
-        await UserRepo!.DeleteAsync(item.Id);
-        await LoadDataAsync();
+        foreach (var item in items)
+        {
+            if (item.IsAdmin())
+            {
+                await Toast?.Warning($"用户 '{item.UserName}' 是管理员，不能删除");
+                return false;
+            }
+        }
+        foreach (var item in items)
+        {
+            await UserRepo!.DeleteAsync(item.Id);
+        }
+        return true;
     }
 }

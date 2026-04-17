@@ -5,6 +5,8 @@ using BootstrapBlazorDemo.Server.Services.FreeSql;
 using BootstrapBlazorDemo.Server.Middleware;
 using FreeSql;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using System.Security.Claims;
 using System.Text;
 using Longbow.Tasks;
 
@@ -12,13 +14,40 @@ var builder = WebApplication.CreateBuilder(args);
 
 Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
+builder.Services.AddAntiforgery(options =>
+{
+    options.Cookie.Name = "BootstrapBlazorDemo.AntiForgery";
+    options.Cookie.SameSite = SameSiteMode.Lax;
+    options.FormFieldName = "__RequestVerificationToken";
+    options.HeaderName = "X-XSRF-TOKEN";
+    options.SuppressXFrameOptionsHeader = false;
+});
+
+builder.Services.AddControllers();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 builder.Services.AddBootstrapBlazor();
 
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/login";
+        options.AccessDeniedPath = "/login";
+        options.Cookie.Name = "BootstrapBlazorDemo.Auth";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
 builder.Services.AddBootstrapBlazorTableExportService();
 
 builder.Services.AddBootstrapBlazorHtml2PdfService();
+
+builder.Services.AddHttpContextAccessor();
 
 builder.Services.Configure<HubOptions>(option => option.MaximumReceiveMessageSize = null);
 
@@ -45,6 +74,7 @@ builder.Services.AddScoped<ISupplierRepository, SupplierRepository>();
 builder.Services.AddScoped<ISysLogRepository, SysLogRepository>();
 builder.Services.AddScoped<ISysEnumTypeRepository, SysEnumTypeRepository>();
 builder.Services.AddScoped<ISysEnumItemRepository, SysEnumItemRepository>();
+builder.Services.AddScoped<ISysMenuRepository, SysMenuRepository>();
 
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<DbInitializer>();
@@ -77,9 +107,14 @@ if (!app.Environment.IsDevelopment())
 
 app.UseAntiforgery();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<AuthenticationMiddleware>();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapControllers();
 
 app.Run();

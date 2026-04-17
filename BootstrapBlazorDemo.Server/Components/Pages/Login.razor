@@ -7,6 +7,9 @@
 <PageTitle>登录</PageTitle>
 
 <div class="d-flex flex-column gap-3">
+    <div class="alert alert-danger mb-0" style="display:none">
+        <i class="fa fa-exclamation-circle"></i>
+    </div>
     <BootstrapInputGroup>
         <BootstrapInputGroupLabel><i class="fa fa-user"></i></BootstrapInputGroupLabel>
         <BootstrapInput @bind-Value="Model.UserName" Placeholder="请输入用户名" />
@@ -27,12 +30,73 @@
             <i class="fa fa-exclamation-circle"></i> @ErrorMessage
         </div>
     }
-    <Button Text="登 录" Icon="fa fa-sign-in" Color="Color.Primary" class="w-100" OnClick="OnLogin" />
+    <div class="w-100">
+        <button class="btn btn-primary w-100" onclick="handleLogin()">
+            <i class="fa fa-sign-in"></i> 登 录
+        </button>
+    </div>
     <div class="login-footer text-muted">
         <p class="mb-1">演示账号: admin / 123456</p>
         <p class="mb-0">普通账号: zhangsan / 123456</p>
     </div>
 </div>
+
+<script>
+    async function handleLogin() {
+        const userNameInput = document.querySelector('input[placeholder="请输入用户名"]');
+        const passwordInput = document.querySelector('input[placeholder="请输入密码"]');
+        const userName = userNameInput ? userNameInput.value : '';
+        const password = passwordInput ? passwordInput.value : '';
+        
+        if (!userName || !password) {
+            document.querySelector('.alert').textContent = '请输入用户名和密码';
+            document.querySelector('.alert').style.display = 'block';
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('userName', userName);
+        formData.append('password', password);
+        
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            
+            const text = await response.text();
+            console.log('Response:', response.status, text);
+            
+            if (response.ok && text) {
+                try {
+                    const result = JSON.parse(text);
+                    if (result.success) {
+                        await new Promise(r => setTimeout(r, 100));
+                        window.location.href = '/home';
+                        return;
+                    }
+                } catch {}
+            }
+            
+            let errorMsg = '登录失败';
+            if (text) {
+                try {
+                    const result = JSON.parse(text);
+                    errorMsg = result.message || errorMsg;
+                } catch {
+                    errorMsg = '登录失败: ' + text;
+                }
+            }
+            document.querySelector('.alert').textContent = errorMsg;
+            document.querySelector('.alert').style.display = 'block';
+        } catch (e) {
+            console.error('Login error:', e);
+            document.querySelector('.alert').textContent = e.message;
+            document.querySelector('.alert').style.display = 'block';
+        }
+    }
+</script>
 
 <style>
     .login-footer {
@@ -46,5 +110,3 @@
         margin-right: -30px;
     }
 </style>
-
-

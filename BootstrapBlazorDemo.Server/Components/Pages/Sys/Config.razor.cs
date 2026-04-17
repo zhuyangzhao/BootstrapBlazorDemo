@@ -36,15 +36,7 @@ public partial class Config : ComponentBase
 
     private async Task OnAddClick()
     {
-        await ConfigTable?.AddAsync()!;
-    }
-
-    private async Task OnEditClick()
-    {
-        if (ConfigTable?.SelectedRows.Any() == true)
-        {
-            await ConfigTable.EditAsync();
-        }
+        await ConfigTable!.AddAsync();
     }
 
     private async Task OnDeleteClick()
@@ -65,35 +57,10 @@ public partial class Config : ComponentBase
             return;
         }
 
-        var confirmed = await JsRuntime.InvokeAsync<bool>("confirm", $"确定要删除选中的 {selectedRows.Count} 项参数吗？");
+        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除选中的 {selectedRows.Count} 项参数吗？");
         if (confirmed)
         {
             await ExecuteDelete(selectedRows);
-        }
-    }
-
-    private async Task OnRowEdit(SysConfig item)
-    {
-        await ConfigTable?.EditAsync()!;
-    }
-
-    private async Task OnRowDelete(SysConfig item)
-    {
-        if (item.IsSystem)
-        {
-            await Swal!.Show(new SwalOption
-            {
-                Category = SwalCategory.Warning,
-                Title = "无法删除",
-                Content = "预制参数不允许删除"
-            });
-            return;
-        }
-
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除参数 [{item.Name}] 吗？");
-        if (confirmed)
-        {
-            await ExecuteDelete(new List<SysConfig> { item });
         }
     }
 

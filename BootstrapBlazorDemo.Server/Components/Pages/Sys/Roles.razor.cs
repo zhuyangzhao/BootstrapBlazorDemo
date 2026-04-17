@@ -12,48 +12,153 @@ public partial class Roles : ComponentBase
     [Inject]
     private ISysRoleRepository? RoleRepo { get; set; }
 
-    private List<SysRole> RoleList { get; set; } = new();
+    [Inject]
+    private ISysMenuRepository? MenuRepo { get; set; }
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadDataAsync();
-    }
+    [Inject]
+    private ToastService? Toast { get; set; }
 
-    private async Task LoadDataAsync()
-    {
-        if (RoleRepo == null) return;
-        RoleList = await RoleRepo.GetAllAsync();
-    }
+    [Inject]
+    private DialogService? Dialog { get; set; }
 
-    private void AddRole()
+    private List<SysRole> AllRoleList { get; set; } = new();
+
+    private async Task<QueryData<SysRole>> OnQueryAsync(QueryPageOptions options)
     {
-        var newRole = new SysRole
+        if (RoleRepo == null)
         {
-            RoleName = "新角色",
-            RoleCode = "newrole",
-            Permissions = "",
-            IsSystem = false,
-            CreateTime = DateTime.Now
+            return new QueryData<SysRole>();
+        }
+
+        AllRoleList = await RoleRepo.GetAllAsync();
+
+        var total = AllRoleList.Count;
+        var items = AllRoleList.Skip(options.StartIndex).Take(options.PageItems).ToList();
+
+        return new QueryData<SysRole>
+        {
+            Items = items,
+            TotalCount = total,
+            IsSorted = false,
+            IsFiltered = false,
+            IsSearch = false
         };
-        RoleList.Insert(0, newRole);
     }
 
-    private async Task OnSave(SysRole item, ItemChangedType type)
+    private async Task<bool> OnSaveAsync(SysRole item, ItemChangedType type)
     {
-        if (type == ItemChangedType.Add)
+        try
         {
-            await RoleRepo!.InsertAsync(item);
+            if (type == ItemChangedType.Add)
+            {
+                await RoleRepo!.InsertAsync(item);
+            }
+            else
+            {
+                await RoleRepo!.UpdateAsync(item);
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Save error: {ex.Message}");
+            return false;
+        }
+    }
+
+    private async Task<bool> OnDelete(IEnumerable<SysRole> items)
+    {
+        foreach (var item in items)
+        {
+            if (item.IsSystem)
+            {
+                await Toast?.Warning($"角色 '{item.RoleName}' 是系统角色，不能删除");
+                return false;
+            }
+        }
+        foreach (var item in items)
+        {
+            await RoleRepo!.DeleteAsync(item.Id);
+        }
+        return true;
+    }
+
+    private async Task OnPermissionClick(IEnumerable<SysRole> selectedRows)
+    {
+        var role = selectedRows.FirstOrDefault();
+        if (role == null) return;
+
+        List<TreeItem> menuTreeItems;
+        List<int> selectedMenuIds;
+
+        if (MenuRepo != null && RoleRepo != null)
+        {
+            var allMenus = await MenuRepo.GetAllAsync();
+            menuTreeItems = BuildTreeItems(allMenus, 0);
+            selectedMenuIds = await RoleRepo.GetMenuIdsAsync(role.Id) ?? new List<int>();
+
+            if (!selectedMenuIds.Any() && !string.IsNullOrEmpty(role.Permissions) && role.Permissions != "*")
+            {
+                selectedMenuIds = role.Permissions.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(s => int.TryParse(s.Trim(), out var id) ? id : 0)
+                    .Where(id => id > 0)
+                    .ToList();
+            }
         }
         else
         {
-            await RoleRepo!.UpdateAsync(item);
+            return;
         }
-        await LoadDataAsync();
+
+        var option = new DialogOption
+        {
+            Title = $"权限配置 - {role.RoleName}",
+            Size = Size.Large,
+            ShowFooter = false,
+            ShowHeaderCloseButton = false
+        };
+
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(PermissionTree.MenuItems)] = menuTreeItems,
+            [nameof(PermissionTree.SelectedMenuIds)] = selectedMenuIds,
+            [nameof(PermissionTree.OnSave)] = new Func<List<int>, Task<bool>>(async menuIds =>
+            {
+                if (RoleRepo != null)
+                {
+                    await RoleRepo.SetMenusAsync(role.Id, menuIds);
+                }
+                return true;
+            })
+        };
+
+        option.Component = BootstrapDynamicComponent.CreateComponent<PermissionTree>(parameters);
+        await Dialog!.Show(option);
     }
 
-    private async Task OnDelete(SysRole item)
+    private List<TreeItem> BuildTreeItems(List<SysMenu> allMenus, int parentId)
     {
-        await RoleRepo!.DeleteAsync(item.Id);
-        await LoadDataAsync();
+        var result = new List<TreeItem>();
+        var children = allMenus.Where(m => m.ParentId == parentId).OrderBy(m => m.Sort).ToList();
+
+        foreach (var menu in children)
+        {
+            var item = new TreeItem
+            {
+                Text = menu.Text,
+                Icon = menu.Icon,
+                Key = menu.Id.ToString()
+            };
+
+            var subItems = BuildTreeItems(allMenus, menu.Id);
+            if (subItems.Any())
+            {
+                item.Items = subItems;
+            }
+
+            result.Add(item);
+        }
+
+        return result;
     }
 }

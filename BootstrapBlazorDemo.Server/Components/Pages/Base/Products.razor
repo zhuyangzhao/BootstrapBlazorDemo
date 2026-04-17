@@ -1,5 +1,6 @@
 @page "/base/products"
 @attribute [TabItemOption(Text = "商品管理")]
+@attribute [Authorize]
 @using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Models
 @using BootstrapBlazorDemo.Server.Services
@@ -11,12 +12,11 @@
 <div class="mt-3">
     <Table TItem="Product" @ref="ProductTable" IsPagination="true" PageItemsSource="@PageItemsSource"
            IsStriped="true" IsBordered="true" ShowToolbar="true" ShowColumnList="true"
-           IsMultipleSelect="true" ShowExtendButtons="true" ShowExtendEditButton="false" ShowExtendDeleteButton="false"
+           IsMultipleSelect="true" ShowExtendButtons="true" ShowExtendEditButton="true" ShowExtendDeleteButton="true"
            ShowDefaultButtons="false" ShowSearch="true" 
            OnQueryAsync="OnQueryAsync" OnSaveAsync="OnSaveAsync">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-plus" Text="新建" OnClick="OnAddClick" />
-            <TableToolbarButton Icon="fa fa-edit" Text="编辑" OnClick="OnEditClick" />
             <TableToolbarButton Color="Color.Danger" Icon="fa fa-trash" Text="删除" OnClick="OnDeleteClick" />
         </TableToolbarTemplate>
         <TableColumns>
@@ -27,9 +27,5 @@
             <TableColumn @bind-Field="@context.Unit" />
             <TableColumn @bind-Field="@context.StockQty" />
         </TableColumns>
-        <RowButtonTemplate>
-            <TableCellButton Icon="fa fa-edit" Text="编辑" OnClick="() => OnRowEdit(context)" />
-            <TableCellButton Icon="fa fa-trash" Text="删除" Color="Color.Danger" OnClick="() => OnRowDelete(context)" />
-        </RowButtonTemplate>
     </Table>
 </div>

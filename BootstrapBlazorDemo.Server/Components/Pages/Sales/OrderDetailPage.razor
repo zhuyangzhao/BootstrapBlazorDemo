@@ -1,5 +1,6 @@
 @page "/orders/{Id:int}"
 @attribute [TabItemOption(Text = "订单详情")]
+@attribute [Authorize]
 @using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Models
 @using BootstrapBlazorDemo.Server.Services.Document

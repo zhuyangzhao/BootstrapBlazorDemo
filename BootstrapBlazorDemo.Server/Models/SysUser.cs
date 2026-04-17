@@ -24,4 +24,6 @@ public class SysUser
     public string Status { get; set; } = "启用";
     [DisplayName("创建时间")]
     public DateTime CreateTime { get; set; } = DateTime.Now;
+
+    public bool IsAdmin() => UserName?.Equals("admin", StringComparison.OrdinalIgnoreCase) == true;
 }

@@ -39,7 +39,17 @@ public class Repository<T> : IRepository<T> where T : class
 
     public virtual Task<T> InsertAsync(T entity)
     {
-        return Task.FromResult(_fsql.Insert(entity).ExecuteInserted().First());
+        var inserted = _fsql.Insert(entity).ExecuteInserted().First();
+        var idProperty = typeof(T).GetProperty("Id");
+        if (idProperty != null && inserted != null)
+        {
+            var insertedId = idProperty.GetValue(inserted);
+            if (insertedId != null && (int)insertedId > 0)
+            {
+                idProperty.SetValue(entity, insertedId);
+            }
+        }
+        return Task.FromResult(entity);
     }
 
     public virtual Task<bool> UpdateAsync(T entity)

@@ -33,15 +33,7 @@ public partial class Suppliers : ComponentBase
 
     private async Task OnAddClick()
     {
-        await SupplierTable?.AddAsync()!;
-    }
-
-    private async Task OnEditClick()
-    {
-        if (SupplierTable?.SelectedRows.Any() == true)
-        {
-            await SupplierTable.EditAsync();
-        }
+        await SupplierTable!.AddAsync();
     }
 
     private async Task OnDeleteClick()
@@ -53,20 +45,6 @@ public partial class Suppliers : ComponentBase
         if (confirmed)
         {
             await ExecuteDelete(selectedRows);
-        }
-    }
-
-    private async Task OnRowEdit(Supplier item)
-    {
-        await SupplierTable?.EditAsync()!;
-    }
-
-    private async Task OnRowDelete(Supplier item)
-    {
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除供应商 [{item.Name}] 吗？");
-        if (confirmed)
-        {
-            await ExecuteDelete(new List<Supplier> { item });
         }
     }
 

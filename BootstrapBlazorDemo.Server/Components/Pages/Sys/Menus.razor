@@ -1,0 +1,53 @@
+@page "/sys/menus"
+@attribute [TabItemOption(Text = "菜单管理")]
+@attribute [Authorize]
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Models
+@using BootstrapBlazorDemo.Server.Services
+
+<PageTitle>菜单管理</PageTitle>
+
+<h3 class="mb-3">菜单管理</h3>
+
+<div class="mt-3">
+    <Table TItem="SysMenu" IsBordered="true" IsStriped="true" ShowToolbar="true"
+           ShowDefaultButtons="true"
+           ShowExtendButtons="false"
+           IsMultipleSelect="true"
+           IsTree="true"
+           TreeNodeConverter="TreeNodeConverter"
+           OnTreeExpand="OnTreeExpand"
+           ModelEqualityComparer="ModelEqualityComparer"
+           OnQueryAsync="OnQueryAsync"
+           OnSaveAsync="OnSaveAsync" OnDeleteAsync="OnDelete">
+        <TableColumns>
+            <TableColumn @bind-Field="@context.Text" />
+            <TableColumn @bind-Field="@context.Icon">
+                <Template Context="v">
+                    <i class="@v.Row.Icon"></i>
+                </Template>
+            </TableColumn>
+            <TableColumn @bind-Field="@context.Url" />
+            <TableColumn @bind-Field="@context.Sort" />
+        </TableColumns>
+        <EditTemplate Context="menu">
+            <div class="row g-3">
+                <div class="col-6">
+                    <BootstrapInput @bind-Value="menu.Text" placeholder="菜单文本" />
+                </div>
+                <div class="col-6">
+                    <Select @bind-Value="menu.ParentId" Items="ParentMenuItems" ShowSearch="true" />
+                </div>
+                <div class="col-6">
+                    <BootstrapInput @bind-Value="menu.Icon" placeholder="图标类名" />
+                </div>
+                <div class="col-6">
+                    <BootstrapInput @bind-Value="menu.Url" placeholder="路由" />
+                </div>
+                <div class="col-6">
+                    <BootstrapInputNumber @bind-Value="menu.Sort" />
+                </div>
+            </div>
+        </EditTemplate>
+    </Table>
+</div>

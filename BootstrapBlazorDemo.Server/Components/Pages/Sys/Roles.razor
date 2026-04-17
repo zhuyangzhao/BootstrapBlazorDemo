@@ -1,30 +1,27 @@
 @page "/sys/roles"
 @attribute [TabItemOption(Text = "角色管理")]
+@attribute [Authorize]
 @using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Models
+@using BootstrapBlazorDemo.Server.Services
 
 <PageTitle>角色管理</PageTitle>
 
 <h3 class="mb-3">角色管理</h3>
 
 <div class="mt-3">
-    <Table TItem="SysRole" Items="RoleList" IsBordered="true" IsStriped="true" ShowToolbar="true"
+    <Table TItem="SysRole" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
-           ShowDefaultButtons="true" OnSave="OnSave" OnDelete="OnDelete">
+           ShowDefaultButtons="true" ShowExtendButtons="true"
+           IsMultipleSelect="true" ShowSelect="true"
+           OnQueryAsync="OnQueryAsync"
+           OnSaveAsync="OnSaveAsync" OnDeleteAsync="OnDelete">
         <TableToolbarTemplate>
-            <TableToolbarButton Icon="fa fa-plus" Text="新增" OnClick="AddRole" />
+            <TableToolbarButton TItem="SysRole" IsEnableWhenSelectedOneRow="true" Color="Color.Info" Icon="fa fa-bars" Text="权限" OnClickCallback="OnPermissionClick" />
         </TableToolbarTemplate>
         <TableColumns>
             <TableColumn @bind-Field="@context.RoleName" />
             <TableColumn @bind-Field="@context.RoleCode" />
-            <TableColumn @bind-Field="@context.Permissions">
-                <Template Context="value">
-                    @{
-                        var perms = value.Row.Permissions?.Split(',').Length ?? 0;
-                    }
-                    <span>@perms 个权限</span>
-                </Template>
-            </TableColumn>
             <TableColumn @bind-Field="@context.IsSystem">
                 <Template Context="value">
                     <span class="badge @(value.Row.IsSystem ? "bg-warning" : "bg-secondary")">
@@ -37,5 +34,3 @@
         </TableColumns>
     </Table>
 </div>
-
-

@@ -1,0 +1,11 @@
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Models
+
+<div style="max-height: 400px; overflow: auto;">
+    <TreeView TItem="TreeItem" Items="GetTreeItems()" ShowCheckbox="true" OnTreeItemChecked="OnTreeItemChecked" ClickToggleNode="true" />
+</div>
+
+<div class="mt-3 text-end">
+    <Button Text="取消" Color="Color.Secondary" OnClick="Cancel" class="me-2" />
+    <Button Text="保存" Color="Color.Primary" OnClick="Save" />
+</div>

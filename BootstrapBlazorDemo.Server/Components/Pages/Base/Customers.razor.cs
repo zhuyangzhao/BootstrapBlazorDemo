@@ -33,15 +33,7 @@ public partial class Customers : ComponentBase
 
     private async Task OnAddClick()
     {
-        await CustomerTable?.AddAsync()!;
-    }
-
-    private async Task OnEditClick()
-    {
-        if (CustomerTable?.SelectedRows.Any() == true)
-        {
-            await CustomerTable.EditAsync();
-        }
+        await CustomerTable!.AddAsync();
     }
 
     private async Task OnDeleteClick()
@@ -53,20 +45,6 @@ public partial class Customers : ComponentBase
         if (confirmed)
         {
             await ExecuteDelete(selectedRows);
-        }
-    }
-
-    private async Task OnRowEdit(Customer item)
-    {
-        await CustomerTable?.EditAsync()!;
-    }
-
-    private async Task OnRowDelete(Customer item)
-    {
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除客户 [{item.Name}] 吗？");
-        if (confirmed)
-        {
-            await ExecuteDelete(new List<Customer> { item });
         }
     }
 

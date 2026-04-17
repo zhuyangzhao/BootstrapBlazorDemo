@@ -4,6 +4,16 @@
     display: flex;
     align-items: center;
     cursor: pointer;
+    padding: 13px;
+    margin-right: -1rem;
+}
+
+.layout-drawer:hover {
+    background-color: #0085eb;
+}
+
+.layout-drawer-body {
+    padding: 1rem;
 }
 
 .layout-drawer-body ::deep .groupbox {
@@ -14,6 +24,81 @@
     --bs-info: #0078d4;
     --bs-btn-hover-bg: #1260b0;
     margin-bottom: 1rem;
+}
+
+.layout-option {
+    margin-top: 1.5rem;
+    border: 1px solid rgba(0,0,0,.125);
+    border-radius: 4px;
+    padding: 1.5rem 1rem 1rem 1rem;
+    position: relative;
+}
+
+.layout-option > p {
+    position: absolute;
+    top: -10px;
+    padding: 0 0.5rem;
+    background: #fff;
+}
+
+.layout-item {
+    cursor: pointer;
+    border: 2px solid #e9ecef;
+    padding: 4px;
+    border-radius: 4px;
+    height: 80px;
+    width: 120px;
+    transition: border .3s linear;
+}
+
+.layout-item:hover,
+.layout-item.active {
+    border: 2px solid #28a745;
+}
+
+.layout-item .layout-left {
+    width: 30%;
+}
+
+.layout-item .layout-left .layout-left-header {
+    height: 16px;
+    background-color: #367fa9;
+}
+
+.layout-item .layout-left .layout-left-body,
+.layout-item .layout-body .layout-left {
+    background-color: #2f4050;
+}
+
+.layout-item .layout-right .layout-right-header,
+.layout-item .layout-top {
+    background-color: #17a2b8;
+    height: 16px;
+}
+
+.layout-item .layout-right .layout-right-footer,
+.layout-item .layout-footer {
+    background-color: #5b6e84;
+    height: 16px;
+}
+
+.layout-item .layout-left-body,
+.layout-item .layout-right-body,
+.layout-item .layout-body {
+    background-color: #e9ecef;
+}
+
+.layout-item .layout-right-body {
+    margin-left: 4px;
+}
+
+.layout-item .layout-body .layout-left {
+    width: 30%;
+    margin-right: 4px;
+}
+
+.layout-item .layout-body .layout-right {
+    flex: 1;
 }
 
 #blazor-error-ui {

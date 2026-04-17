@@ -33,15 +33,7 @@ public partial class Products : ComponentBase
 
     private async Task OnAddClick()
     {
-        await ProductTable?.AddAsync()!;
-    }
-
-    private async Task OnEditClick()
-    {
-        if (ProductTable?.SelectedRows.Any() == true)
-        {
-            await ProductTable.EditAsync();
-        }
+        await ProductTable!.AddAsync();
     }
 
     private async Task OnDeleteClick()
@@ -53,20 +45,6 @@ public partial class Products : ComponentBase
         if (confirmed)
         {
             await ExecuteDelete(selectedRows);
-        }
-    }
-
-    private async Task OnRowEdit(Product item)
-    {
-        await ProductTable?.EditAsync()!;
-    }
-
-    private async Task OnRowDelete(Product item)
-    {
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除商品 [{item.Name}] 吗？");
-        if (confirmed)
-        {
-            await ExecuteDelete(new List<Product> { item });
         }
     }
 
