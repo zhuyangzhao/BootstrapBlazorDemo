@@ -1,5 +1,7 @@
 using BootstrapBlazorDemo.Server.Models;
+using BootstrapBlazorDemo.Server.Services;
 using FreeSql;
+using System.Security.Claims;
 
 namespace BootstrapBlazorDemo.Server.Middleware;
 
@@ -8,15 +10,26 @@ public class RequestLoggingMiddleware
     private readonly RequestDelegate _next;
     private readonly ILogger<RequestLoggingMiddleware> _logger;
     private readonly IFreeSql _fsql;
+    private readonly SysConfigService _configService;
+
+    private static readonly Dictionary<string, int> LogLevelPriority = new()
+    {
+        { "Debug", 0 },
+        { "Info", 1 },
+        { "Warning", 2 },
+        { "Error", 3 }
+    };
 
     public RequestLoggingMiddleware(
         RequestDelegate next,
         ILogger<RequestLoggingMiddleware> logger,
-        IFreeSql fsql)
+        IFreeSql fsql,
+        SysConfigService configService)
     {
         _next = next;
         _logger = logger;
         _fsql = fsql;
+        _configService = configService;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -29,12 +42,15 @@ public class RequestLoggingMiddleware
             return;
         }
 
-        var enableLog = await GetConfigValueAsync("EnableRequestLog", "true");
+        var enableLog = _configService.GetValue("EnableRequestLog", "true");
         if (enableLog != "true")
         {
             await _next(context);
             return;
         }
+
+        var logLevel = _configService.GetValue("LogLevel", "Info");
+        var minLevelPriority = LogLevelPriority.GetValueOrDefault(logLevel, 1);
 
         var startTime = DateTime.UtcNow;
         var log = new SysLog
@@ -42,13 +58,28 @@ public class RequestLoggingMiddleware
             RequestPath = path,
             RequestMethod = context.Request.Method,
             Ip = context.Connection.RemoteIpAddress?.ToString(),
-            CreateTime = DateTime.Now
+            Category = "Request",
+            CreateTime = DateTime.Now,
+            UserName = GetUserName(context.User)
         };
 
         try
         {
             await _next(context);
             log.StatusCode = context.Response.StatusCode;
+
+            if (context.Response.StatusCode >= 500)
+            {
+                log.Level = "Error";
+            }
+            else if (context.Response.StatusCode >= 400)
+            {
+                log.Level = "Warning";
+            }
+            else
+            {
+                log.Level = "Info";
+            }
         }
         catch (Exception ex)
         {
@@ -59,21 +90,22 @@ public class RequestLoggingMiddleware
         finally
         {
             log.Elapsed = (long)(DateTime.UtcNow - startTime).TotalMilliseconds;
-            await SaveLogAsync(log);
+
+            var logPriority = LogLevelPriority.GetValueOrDefault(log.Level, 1);
+            if (logPriority >= minLevelPriority)
+            {
+                await SaveLogAsync(log);
+            }
         }
     }
 
-    private async Task<string> GetConfigValueAsync(string name, string defaultValue)
+    private static string GetUserName(ClaimsPrincipal user)
     {
-        try
+        if (user?.Identity?.IsAuthenticated == true)
         {
-            var config = await _fsql.Select<SysConfig>().Where(c => c.Name == name).FirstAsync();
-            return config?.Value ?? defaultValue;
+            return user.Identity.Name ?? user.FindFirst(ClaimTypes.Name)?.Value ?? "匿名";
         }
-        catch
-        {
-            return defaultValue;
-        }
+        return "匿名";
     }
 
     private async Task SaveLogAsync(SysLog log)

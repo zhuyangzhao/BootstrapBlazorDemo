@@ -2,7 +2,6 @@ using BootstrapBlazor.Components;
 using BootstrapBlazorDemo.Server.Models;
 using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
-using Microsoft.JSInterop;
 
 namespace BootstrapBlazorDemo.Server.Components.Pages.Sys;
 
@@ -23,15 +22,16 @@ public partial class Enums : ComponentBase
     private SwalService? Swal { get; set; }
 
     [Inject]
-    private IJSRuntime? JsRuntime { get; set; }
+    private DialogService? Dialog { get; set; }
 
     private List<SysEnumType> EnumTypeList { get; set; } = new();
     private List<SysEnumItem> SelectedItems { get; set; } = new();
-    private SysEnumType? SelectedType { get; set; }
+    private List<SysEnumType> SelectedRows { get; set; } = new();
 
     protected override async Task OnInitializedAsync()
     {
         await LoadDataAsync();
+        await LoadDefaultEnumItemsAsync();
     }
 
     private async Task LoadDataAsync()
@@ -40,32 +40,32 @@ public partial class Enums : ComponentBase
         EnumTypeList = await EnumTypeRepo.GetAllAsync();
     }
 
-    private async Task<QueryData<SysEnumType>> OnQueryEnumType(QueryPageOptions options)
+    private async Task LoadDefaultEnumItemsAsync()
     {
-        if (EnumTypeRepo == null) return new QueryData<SysEnumType>();
-        return await EnumTypeRepo.GetPagedAsync(options);
-    }
-
-    private async Task SelectType(SysEnumType type)
-    {
-        SelectedType = type;
-        if (EnumItemRepo != null)
+        if (EnumTypeList.Count > 0 && EnumItemRepo != null)
         {
-            SelectedItems = await EnumItemRepo.GetByTypeIdAsync(type.Id);
+            var firstType = EnumTypeList.First();
+            SelectedRows = new List<SysEnumType> { firstType };
+            SelectedItems = await EnumItemRepo.GetByTypeIdAsync(firstType.Id);
         }
     }
 
-    private async Task AddEnumType()
+    private bool DisableExtendDeleteButtonCallback(SysEnumType item) => item.IsSystem;
+
+    private bool DisableExtendEditButtonCallback(SysEnumType item) => item.IsSystem;
+
+    private bool DisableItemDeleteButtonCallback(SysEnumItem item)
     {
-        var newType = new SysEnumType
-        {
-            Name = "新枚举类型",
-            Description = "",
-            CreateTime = DateTime.Now
-        };
-        await EnumTypeRepo!.InsertAsync(newType);
-        EnumCache?.Refresh();
-        await LoadDataAsync();
+        if (SelectedRows.Count != 1) return false;
+        var selectedType = SelectedRows.First();
+        return selectedType.IsSystem;
+    }
+
+    private async Task OnRowClick(SysEnumType row)
+    {
+        SelectedItems = await EnumItemRepo!.GetByTypeIdAsync(row.Id);
+        SelectedRows = new List<SysEnumType> { row };
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task<bool> OnSaveType(SysEnumType item, ItemChangedType type)
@@ -81,6 +81,8 @@ public partial class Enums : ComponentBase
                 await EnumTypeRepo!.UpdateAsync(item);
             }
             EnumCache?.Refresh();
+            await LoadDataAsync();
+            await InvokeAsync(StateHasChanged);
             return true;
         }
         catch (Exception ex)
@@ -90,62 +92,99 @@ public partial class Enums : ComponentBase
         }
     }
 
-    private async Task OnTypeRowEdit(SysEnumType item)
-    {
-        await Task.CompletedTask;
-    }
-
-    private async Task OnTypeRowDelete(SysEnumType item)
-    {
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除枚举类型 [{item.Name}] 吗？\n这将同时删除该类型下的所有枚举项。");
-        if (confirmed)
-        {
-            var items = await EnumItemRepo!.GetByTypeIdAsync(item.Id);
-            foreach (var i in items)
-            {
-                await EnumItemRepo.DeleteAsync(i.Id);
-            }
-            await EnumTypeRepo!.DeleteAsync(item.Id);
-            EnumCache?.Refresh();
-            await LoadDataAsync();
-        }
-    }
-
     private async Task<bool> OnDeleteType(IEnumerable<SysEnumType> items)
     {
         var itemList = items.ToList();
         if (!itemList.Any()) return false;
 
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除选中的 {itemList.Count} 个枚举类型吗？");
-        if (!confirmed) return false;
+        if (itemList.Any(i => i.IsSystem))
+        {
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Warning,
+                Title = "无法删除",
+                Content = "系统预制枚举档案不允许删除！"
+            });
+            return false;
+        }
 
         foreach (var item in itemList)
         {
             var enumItems = await EnumItemRepo!.GetByTypeIdAsync(item.Id);
-            foreach (var ei in enumItems)
+            if (enumItems.Any())
             {
-                await EnumItemRepo.DeleteAsync(ei.Id);
+                await Swal!.Show(new SwalOption
+                {
+                    Category = SwalCategory.Warning,
+                    Title = "无法删除",
+                    Content = $"枚举类型 [{item.Name}] 下存在 {enumItems.Count} 个枚举项，请先删除枚举项！"
+                });
+                return false;
             }
+        }
+
+        foreach (var item in itemList)
+        {
             await EnumTypeRepo!.DeleteAsync(item.Id);
+        }
+        return true;
+    }
+
+    private async Task OnAfterDeleteType(IEnumerable<SysEnumType> items)
+    {
+        var itemList = items.ToList();
+        if (SelectedRows.Any(r => itemList.Any(i => i.Id == r.Id)))
+        {
+            SelectedRows = new List<SysEnumType>();
+            SelectedItems = new List<SysEnumItem>();
         }
         EnumCache?.Refresh();
         await LoadDataAsync();
-        return true;
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task AddEnumItem()
     {
-        if (SelectedType == null) return;
-        var newItem = new SysEnumItem
+        if (SelectedRows == null || SelectedRows.Count != 1)
         {
-            EnumTypeId = SelectedType.Id,
-            Name = "新枚举项",
-            Value = "",
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Warning,
+                Title = "提示",
+                Content = "请先选择一个枚举档案！"
+            });
+            return;
+        }
+        await ShowItemDialog(null);
+    }
+
+    private async Task ShowItemDialog(SysEnumItem? item)
+    {
+        var selectedType = SelectedRows.First();
+        var isAdd = item == null;
+        var option = new DialogOption
+        {
+            Title = isAdd ? $"新增枚举项 - {selectedType.Name}" : "编辑枚举项",
+            Size = Size.Small,
+            ShowFooter = false
+        };
+
+        var newItem = item ?? new SysEnumItem
+        {
+            EnumTypeId = selectedType.Id,
             Sort = 0,
             CreateTime = DateTime.Now
         };
-        await EnumItemRepo!.InsertAsync(newItem);
-        await SelectType(SelectedType);
+
+        var parameters = new Dictionary<string, object?>
+        {
+            [nameof(EnumItemEdit.Model)] = newItem,
+            [nameof(EnumItemEdit.EnumTypeName)] = selectedType.Name,
+            [nameof(EnumItemEdit.OnSave)] = new Func<SysEnumItem, Task<bool>>(async m => await OnItemSave(m, isAdd ? ItemChangedType.Add : ItemChangedType.Update))
+        };
+
+        option.Component = BootstrapDynamicComponent.CreateComponent<EnumItemEdit>(parameters);
+        await Dialog!.Show(option);
     }
 
     private async Task<bool> OnItemSave(SysEnumItem item, ItemChangedType type)
@@ -160,6 +199,12 @@ public partial class Enums : ComponentBase
             {
                 await EnumItemRepo!.UpdateAsync(item);
             }
+            if (SelectedRows.Count == 1)
+            {
+                var typeId = SelectedRows.First().Id;
+                SelectedItems = await EnumItemRepo!.GetByTypeIdAsync(typeId);
+            }
+            await InvokeAsync(StateHasChanged);
             return true;
         }
         catch (Exception ex)
@@ -169,40 +214,36 @@ public partial class Enums : ComponentBase
         }
     }
 
-    private async Task OnItemRowEdit(SysEnumItem item)
-    {
-        await Task.CompletedTask;
-    }
-
-    private async Task OnItemRowDelete(SysEnumItem item)
-    {
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除枚举项 [{item.Name}] 吗？");
-        if (confirmed)
-        {
-            await EnumItemRepo!.DeleteAsync(item.Id);
-            if (SelectedType != null)
-            {
-                await SelectType(SelectedType);
-            }
-        }
-    }
-
     private async Task<bool> OnDeleteItem(IEnumerable<SysEnumItem> items)
     {
         var itemList = items.ToList();
         if (!itemList.Any()) return false;
 
-        var confirmed = await JsRuntime!.InvokeAsync<bool>("confirm", $"确定要删除选中的 {itemList.Count} 个枚举项吗？");
-        if (!confirmed) return false;
+        if (SelectedRows.Count == 1 && SelectedRows.First().IsSystem)
+        {
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Warning,
+                Title = "无法删除",
+                Content = "系统预制枚举档案下的枚举项不允许删除！"
+            });
+            return false;
+        }
 
         foreach (var item in itemList)
         {
             await EnumItemRepo!.DeleteAsync(item.Id);
         }
-        if (SelectedType != null)
-        {
-            await SelectType(SelectedType);
-        }
         return true;
+    }
+
+    private async Task OnAfterDeleteItem(IEnumerable<SysEnumItem> items)
+    {
+        if (SelectedRows.Count == 1)
+        {
+            var typeId = SelectedRows.First().Id;
+            SelectedItems = await EnumItemRepo!.GetByTypeIdAsync(typeId);
+        }
+        await InvokeAsync(StateHasChanged);
     }
 }

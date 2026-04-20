@@ -95,13 +95,22 @@ public class DbInitializer
         var enumTypeCount = await _fsql.Select<SysEnumType>().CountAsync();
         if (enumTypeCount == 0)
         {
-            var orderStatus = new SysEnumType { Name = "订单状态", Description = "销售订单状态", CreateTime = DateTime.Now };
-            var customerCategory = new SysEnumType { Name = "客户分类", Description = "客户分类", CreateTime = DateTime.Now };
-            var creditLevel = new SysEnumType { Name = "信用等级", Description = "信用等级", CreateTime = DateTime.Now };
-            var shippingMethod = new SysEnumType { Name = "运输方式", Description = "运输方式", CreateTime = DateTime.Now };
+            var logCategory = new SysEnumType { Name = "日志分类", Description = "系统日志分类", IsSystem = true, CreateTime = DateTime.Now };
+            var orderStatus = new SysEnumType { Name = "订单状态", Description = "销售订单状态", IsSystem = true, CreateTime = DateTime.Now };
+            var creditLevel = new SysEnumType { Name = "信用等级", Description = "信用等级", IsSystem = true, CreateTime = DateTime.Now };
+            var shippingMethod = new SysEnumType { Name = "运输方式", Description = "运输方式", IsSystem = true, CreateTime = DateTime.Now };
             
-            var types = new[] { orderStatus, customerCategory, creditLevel, shippingMethod };
+            var types = new[] { logCategory, orderStatus, creditLevel, shippingMethod };
             await _fsql.Insert<SysEnumType>().AppendData(types).ExecuteAffrowsAsync();
+
+            var logItems = new List<SysEnumItem>
+            {
+                new() { EnumTypeId = logCategory.Id, Name = "HTTP请求", Value = "Request", Sort = 1, CreateTime = DateTime.Now },
+                new() { EnumTypeId = logCategory.Id, Name = "业务操作", Value = "Business", Sort = 2, CreateTime = DateTime.Now },
+                new() { EnumTypeId = logCategory.Id, Name = "系统日志", Value = "System", Sort = 3, CreateTime = DateTime.Now },
+                new() { EnumTypeId = logCategory.Id, Name = "安全审计", Value = "Security", Sort = 4, CreateTime = DateTime.Now }
+            };
+            await _fsql.Insert<SysEnumItem>().AppendData(logItems).ExecuteAffrowsAsync();
 
             var items = new List<SysEnumItem>
             {
@@ -110,10 +119,6 @@ public class DbInitializer
                 new() { EnumTypeId = orderStatus.Id, Name = "已发货", Value = "Shipped", Sort = 3, CreateTime = DateTime.Now },
                 new() { EnumTypeId = orderStatus.Id, Name = "已完成", Value = "Completed", Sort = 4, CreateTime = DateTime.Now },
                 new() { EnumTypeId = orderStatus.Id, Name = "已取消", Value = "Cancelled", Sort = 5, CreateTime = DateTime.Now },
-                
-                new() { EnumTypeId = customerCategory.Id, Name = "重点客户", Value = "Key", Sort = 1, CreateTime = DateTime.Now },
-                new() { EnumTypeId = customerCategory.Id, Name = "普通客户", Value = "Normal", Sort = 2, CreateTime = DateTime.Now },
-                new() { EnumTypeId = customerCategory.Id, Name = "潜在客户", Value = "Potential", Sort = 3, CreateTime = DateTime.Now },
                 
                 new() { EnumTypeId = creditLevel.Id, Name = "A级", Value = "A", Sort = 1, CreateTime = DateTime.Now },
                 new() { EnumTypeId = creditLevel.Id, Name = "B级", Value = "B", Sort = 2, CreateTime = DateTime.Now },
@@ -134,12 +139,29 @@ public class DbInitializer
             {
                 new() { Name = "LogRetentionDays", Value = "30", Description = "日志保留天数", Category = "系统参数", IsSystem = true, CreateTime = DateTime.Now },
                 new() { Name = "EnableRequestLog", Value = "true", Description = "启用请求日志", Category = "系统参数", IsSystem = true, CreateTime = DateTime.Now },
+                new() { Name = "LogLevel", Value = "Info", Description = "日志级别(Error/Warning/Info)", Category = "系统参数", IsSystem = true, CreateTime = DateTime.Now },
                 new() { Name = "MaxUploadSize", Value = "10485760", Description = "最大上传文件大小(字节)", Category = "系统参数", IsSystem = true, CreateTime = DateTime.Now },
                 new() { Name = "CompanyName", Value = "Bootstrap Blazor Demo", Description = "公司名称", Category = "系统参数", IsSystem = true, CreateTime = DateTime.Now },
                 new() { Name = "TaxRate", Value = "0.13", Description = "默认税率", Category = "业务参数", IsSystem = true, CreateTime = DateTime.Now },
                 new() { Name = "Currency", Value = "CNY", Description = "默认货币", Category = "业务参数", IsSystem = true, CreateTime = DateTime.Now }
             };
             await _fsql.Insert<SysConfig>().AppendData(configs).ExecuteAffrowsAsync();
+        }
+        else
+        {
+            var logLevelConfig = await _fsql.Select<SysConfig>().Where(c => c.Name == "LogLevel").FirstAsync();
+            if (logLevelConfig == null)
+            {
+                await _fsql.Insert(new SysConfig
+                {
+                    Name = "LogLevel",
+                    Value = "Info",
+                    Description = "日志级别(Error/Warning/Info)",
+                    Category = "系统参数",
+                    IsSystem = true,
+                    CreateTime = DateTime.Now
+                }).ExecuteAffrowsAsync();
+            }
         }
 
         var menuCount = await _fsql.Select<SysMenu>().CountAsync();
@@ -164,6 +186,35 @@ public class DbInitializer
                 new() { Id = 15, ParentId = 14, Text = "订单管理", Icon = "fa-solid fa-fw fa-file-text", Url = "/orders", Sort = 1, CreateTime = DateTime.Now }
             };
             await _fsql.Insert<SysMenu>().AppendData(menus).ExecuteAffrowsAsync();
+        }
+        else
+        {
+            var icons = new Dictionary<string, string>
+            {
+                { "工作台", "fa-solid fa-fw fa-home" },
+                { "系统管理", "fa-solid fa-fw fa-cog" },
+                { "用户管理", "fa-solid fa-fw fa-user" },
+                { "角色管理", "fa-solid fa-fw fa-users" },
+                { "菜单管理", "fa-solid fa-fw fa-bars" },
+                { "枚举档案", "fa-solid fa-fw fa-list-alt" },
+                { "系统参数", "fa-solid fa-fw fa-cogs" },
+                { "日志管理", "fa-solid fa-fw fa-file" },
+                { "定时任务", "fa-solid fa-fw fa-clock" },
+                { "基础档案", "fa-solid fa-fw fa-folder" },
+                { "商品管理", "fa-solid fa-fw fa-box" },
+                { "客户管理", "fa-solid fa-fw fa-building" },
+                { "供应商管理", "fa-solid fa-fw fa-truck" },
+                { "销售管理", "fa-solid fa-fw fa-shopping-cart" },
+                { "订单管理", "fa-solid fa-fw fa-file-text" }
+            };
+
+            foreach (var kvp in icons)
+            {
+                await _fsql.Update<SysMenu>()
+                    .Where(m => m.Text == kvp.Key)
+                    .Set(m => m.Icon, kvp.Value)
+                    .ExecuteAffrowsAsync();
+            }
         }
     }
 

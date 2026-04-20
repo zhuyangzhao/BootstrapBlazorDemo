@@ -1,0 +1,68 @@
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Models
+@using Microsoft.AspNetCore.Components
+
+<div>
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel>枚举档案</BootstrapInputGroupLabel>
+            <BootstrapInput Value="@EnumTypeName" IsDisabled="true" />
+        </BootstrapInputGroup>
+    </div>
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel>枚举项名称</BootstrapInputGroupLabel>
+            <BootstrapInput @bind-Value="Model.Name" />
+        </BootstrapInputGroup>
+    </div>
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel>枚举值</BootstrapInputGroupLabel>
+            <BootstrapInput @bind-Value="Model.Value" />
+        </BootstrapInputGroup>
+    </div>
+    <div class="mb-3">
+        <BootstrapInputGroup>
+            <BootstrapInputGroupLabel>排序</BootstrapInputGroupLabel>
+            <BootstrapInputNumber @bind-Value="Model.Sort" />
+        </BootstrapInputGroup>
+    </div>
+    <div class="mt-3 text-end">
+        <Button Text="取消" Color="Color.Secondary" OnClick="Cancel" class="me-2" />
+        <Button Text="保存" Color="Color.Primary" OnClick="Save" IsDisabled="string.IsNullOrEmpty(Model.Name)" />
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public SysEnumItem Model { get; set; } = new();
+
+    [Parameter]
+    public string EnumTypeName { get; set; } = "";
+
+    [Parameter]
+    public Func<SysEnumItem, Task<bool>>? OnSave { get; set; }
+
+    [CascadingParameter]
+    private Func<Task>? CloseDialogAsync { get; set; }
+
+    private async Task Save()
+    {
+        if (OnSave != null && Model != null)
+        {
+            var result = await OnSave(Model);
+            if (result && CloseDialogAsync != null)
+            {
+                await CloseDialogAsync();
+            }
+        }
+    }
+
+    private async Task Cancel()
+    {
+        if (CloseDialogAsync != null)
+        {
+            await CloseDialogAsync();
+        }
+    }
+}

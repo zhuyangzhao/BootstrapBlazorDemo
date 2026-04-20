@@ -80,6 +80,7 @@ builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<DbInitializer>();
 builder.Services.AddSingleton<EnumCacheService>();
 builder.Services.AddSingleton<SysConfigService>();
+builder.Services.AddSingleton<LogService>();
 builder.Services.AddHostedService<LogCleanupService>();
 
 var docRegistry = new DocumentConfigRegistry();
