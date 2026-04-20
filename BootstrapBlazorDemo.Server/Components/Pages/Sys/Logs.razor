@@ -7,10 +7,10 @@
 <PageTitle>日志管理</PageTitle>
 
 <div class="mt-3">
-    <Table TItem="SysLog" IsBordered="true" IsStriped="true" ShowToolbar="true"
+    <Table TItem="SysLog" @ref="LogTable" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
            ShowSearch="true" SearchModel="@SearchModel"
-           OnQueryAsync="OnQueryAsync" IsExcel="true">
+           OnQueryAsync="OnQueryAsync" IsExcel="true" ShowExportButton="true">
         <TableToolbarTemplate>
             <TableToolbarButton Icon="fa fa-trash" Text="清理日志" OnClick="CleanupLogs" Color="Color.Warning" />
             <TableToolbarButton Icon="fa fa-remove" Text="清理所有日志" OnClick="ClearAllLogs" Color="Color.Danger" />

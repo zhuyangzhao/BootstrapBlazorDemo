@@ -53,32 +53,13 @@ public class SysLogRepository : Repository<SysLog>, ISysLogRepository
 
     public async Task<int> DeleteAllAsync()
     {
-        System.Console.WriteLine("[SysLogRepository] DeleteAllAsync called");
-        
-        var countBefore = await _fsql.Select<SysLog>().CountAsync();
-        System.Console.WriteLine($"[SysLogRepository] Log count before delete: {countBefore}");
-        
-        // FreeSQL 删除全部数据需要使用 Where("1=1") 或 ToDelete()
         var deleted = await _fsql.Select<SysLog>().ToDelete().ExecuteAffrowsAsync();
-        
-        var countAfter = await _fsql.Select<SysLog>().CountAsync();
-        System.Console.WriteLine($"[SysLogRepository] Deleted: {deleted}, count after: {countAfter}");
-        
         return deleted;
     }
 
     public async Task<int> DeleteOlderThanAsync(DateTime cutoffDate)
     {
-        System.Console.WriteLine($"[SysLogRepository] DeleteOlderThanAsync called, cutoffDate: {cutoffDate}");
-        
-        var countBefore = await _fsql.Select<SysLog>().CountAsync();
-        System.Console.WriteLine($"[SysLogRepository] Log count before delete: {countBefore}");
-        
         var deleted = await _fsql.Select<SysLog>().Where(l => l.CreateTime < cutoffDate).ToDelete().ExecuteAffrowsAsync();
-        
-        var countAfter = await _fsql.Select<SysLog>().CountAsync();
-        System.Console.WriteLine($"[SysLogRepository] Deleted: {deleted}, count after: {countAfter}");
-        
         return deleted;
     }
 }

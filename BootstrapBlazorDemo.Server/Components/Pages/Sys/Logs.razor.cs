@@ -9,6 +9,8 @@ public partial class Logs : ComponentBase
 {
     private static IEnumerable<int> PageItemsSource => new int[] { 20, 50, 100 };
 
+    private Table<SysLog>? LogTable { get; set; }
+
     [Inject]
     private ISysLogRepository? LogRepo { get; set; }
 
@@ -37,19 +39,23 @@ public partial class Logs : ComponentBase
             var retentionDaysStr = ConfigService?.GetValue("LogRetentionDays", "30") ?? "30";
             var retentionDays = int.TryParse(retentionDaysStr, out var days) ? days : 30;
             var cutoffDate = DateTime.Now.AddDays(-retentionDays);
-            System.Console.WriteLine($"[Logs] CleanupLogs: retentionDays={retentionDays}, cutoffDate={cutoffDate}");
             var deleted = await LogRepo!.DeleteOlderThanAsync(cutoffDate);
-            System.Console.WriteLine($"[Logs] DeleteOlderThanAsync result: {deleted}");
             await Swal!.Show(new SwalOption
             {
                 Category = SwalCategory.Success,
                 Title = "清理完成",
                 Content = $"已清理 {deleted} 条过期日志"
             });
+            await LogTable!.QueryAsync();
         }
         catch (Exception ex)
         {
-            System.Console.WriteLine($"[Logs] CleanupLogs Error: {ex.Message}");
+            await Swal!.Show(new SwalOption
+            {
+                Category = SwalCategory.Error,
+                Title = "操作失败",
+                Content = ex.Message
+            });
         }
     }
 
@@ -65,28 +71,21 @@ public partial class Logs : ComponentBase
                 IsConfirm = true
             });
 
-            System.Console.WriteLine($"[Logs] Confirm result: {result}");
-            
             if (result)
             {
                 var deleted = await LogRepo!.DeleteAllAsync();
-                System.Console.WriteLine($"[Logs] DeleteAllAsync result: {deleted}");
                 await Swal.Show(new SwalOption
                 {
                     Category = SwalCategory.Success,
                     Title = "清空完成",
                     Content = $"已清空 {deleted} 条日志"
                 });
-            }
-            else
-            {
-                System.Console.WriteLine("[Logs] User cancelled");
+                await LogTable!.QueryAsync();
             }
         }
         catch (Exception ex)
         {
-            System.Console.WriteLine($"[Logs] Error: {ex.Message}");
-            await Swal.Show(new SwalOption
+            await Swal!.Show(new SwalOption
             {
                 Category = SwalCategory.Error,
                 Title = "操作失败",
