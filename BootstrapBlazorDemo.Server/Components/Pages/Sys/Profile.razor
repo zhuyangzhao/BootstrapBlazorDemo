@@ -1,0 +1,68 @@
+@page "/sys/profile"
+@attribute [TabItemOption(Text = "个人中心", Icon = "fa-solid fa-user")]
+@attribute [Authorize]
+@using BootstrapBlazor.Components
+
+<PageTitle>个人中心</PageTitle>
+
+<div class="mt-3">
+    <Card HeaderText="基本资料">
+        <ValidateForm Model="UserModel" OnValidSubmit="OnSaveDisplayName">
+            <div class="row g-3 form-inline">
+                <div class="col-12 col-sm-6">
+                    <Display Value="@UserModel.UserName" DisplayText="用户名" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <BootstrapInput @bind-Value="@UserModel.DisplayName" DisplayText="显示名称" />
+                </div>
+                <div class="col-12 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="保存" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+
+    <Card HeaderText="修改密码" class="mt-3">
+        <ValidateForm Model="PasswordModel" OnValidSubmit="OnSavePassword">
+            <div class="row g-3 form-inline">
+                <div class="col-12 col-sm-6">
+                    <BootstrapPassword @bind-Value="@PasswordModel.OldPassword" DisplayText="原密码" />
+                </div>
+                <div class="col-12 col-sm-6">
+                </div>
+                <div class="col-12 col-sm-6">
+                    <BootstrapPassword @bind-Value="@PasswordModel.NewPassword" DisplayText="新密码" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <BootstrapPassword @bind-Value="@PasswordModel.ConfirmPassword" DisplayText="确认密码" />
+                </div>
+                <div class="col-12 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="修改密码" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+
+    <Card HeaderText="个人信息" class="mt-3">
+        <div class="row g-3 form-inline">
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.RealName" DisplayText="真实姓名" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.Email" DisplayText="邮箱" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.Phone" DisplayText="电话" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.RoleName" DisplayText="角色" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.CreateTime" DisplayText="创建时间" FormatString="yyyy-MM-dd HH:mm:ss" />
+            </div>
+            <div class="col-12 col-sm-6">
+                <Display Value="@UserModel.Status" DisplayText="状态" />
+            </div>
+        </div>
+    </Card>
+</div>

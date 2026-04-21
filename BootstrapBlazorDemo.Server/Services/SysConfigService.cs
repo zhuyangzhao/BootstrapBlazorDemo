@@ -33,4 +33,23 @@ public class SysConfigService
     {
         _ = LoadCacheAsync();
     }
+
+    public async Task SaveConfigAsync(string name, string value)
+    {
+        var existing = await _fsql.Select<SysConfig>()
+            .Where(c => c.Name == name)
+            .FirstAsync();
+
+        if (existing != null)
+        {
+            existing.Value = value;
+            await _fsql.Update<SysConfig>().SetSource(existing).ExecuteAffrowsAsync();
+        }
+        else
+        {
+            await _fsql.Insert(new SysConfig { Name = name, Value = value }).ExecuteInsertedAsync();
+        }
+
+        _configCache[name] = value;
+    }
 }

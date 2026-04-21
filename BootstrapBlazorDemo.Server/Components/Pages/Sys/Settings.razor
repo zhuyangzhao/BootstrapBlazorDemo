@@ -1,0 +1,75 @@
+@page "/sys/settings"
+@attribute [TabItemOption(Text = "系统设置", Icon = "fa-solid fa-cog")]
+@attribute [Authorize]
+@using BootstrapBlazor.Components
+
+<PageTitle>系统设置</PageTitle>
+
+<div class="mt-3">
+    <Card HeaderText="系统名称">
+        <ValidateForm Model="SettingsModel" OnValidSubmit="OnSaveTitle">
+            <div class="row g-3 form-inline">
+                <div class="col-12 col-sm-8">
+                    <BootstrapInput @bind-Value="@SettingsModel.Title" DisplayText="系统标题" />
+                </div>
+                <div class="col-12 col-sm-4 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="保存" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+
+    <Card HeaderText="系统配置" class="mt-3">
+        <ValidateForm Model="SettingsModel" OnValidSubmit="OnSaveConfig">
+            <div class="row g-3 form-inline">
+                <div class="col-6 col-sm-6">
+                    <Switch @bind-Value="SettingsModel.EnableSidebar" OnText="侧边栏" OffText="侧边栏" />
+                </div>
+                <div class="col-6 col-sm-6">
+                    <Switch @bind-Value="SettingsModel.EnableHeader" OnText="头部" OffText="头部" />
+                </div>
+                <div class="col-6 col-sm-6">
+                    <Switch @bind-Value="SettingsModel.EnableFooter" OnText="页脚" OffText="页脚" />
+                </div>
+                <div class="col-6 col-sm-6">
+                    <Switch @bind-Value="SettingsModel.IsFixedHeader" OnText="固定头部" OffText="固定头部" />
+                </div>
+                <div class="col-12 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="保存" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+
+    <Card HeaderText="日志保留设置" class="mt-3">
+        <ValidateForm Model="SettingsModel" OnValidSubmit="OnSaveLogRetention">
+            <div class="row g-3 form-inline">
+                <div class="col-12 col-sm-6">
+                    <BootstrapInputNumber @bind-Value="@SettingsModel.LogRetentionDays" DisplayText="日志保留天数" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <BootstrapInputNumber @bind-Value="@SettingsModel.MaxLogCount" DisplayText="最大日志数" />
+                </div>
+                <div class="col-12 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="保存" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+
+    <Card HeaderText="安全设置" class="mt-3">
+        <ValidateForm Model="SettingsModel" OnValidSubmit="OnSaveSecurity">
+            <div class="row g-3 form-inline">
+                <div class="col-12 col-sm-6">
+                    <Switch @bind-Value="SettingsModel.EnableAutoLogout" OnText="自动登出" OffText="自动登出" />
+                </div>
+                <div class="col-12 col-sm-6">
+                    <BootstrapInputNumber @bind-Value="@SettingsModel.AutoLogoutMinutes" DisplayText="自动登出分钟数" Min="1" Max="60" />
+                </div>
+                <div class="col-12 justify-content-end">
+                    <Button ButtonType="ButtonType.Submit" Icon="fa-solid fa-floppy-disk" Text="保存" />
+                </div>
+            </div>
+        </ValidateForm>
+    </Card>
+</div>
