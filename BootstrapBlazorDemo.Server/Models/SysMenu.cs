@@ -18,6 +18,8 @@ public class SysMenu
     public string Url { get; set; } = string.Empty;
     [DisplayName("排序")]
     public int Sort { get; set; }
+    [DisplayName("是否显示")]
+    public bool IsVisible { get; set; } = true;
     [DisplayName("创建时间")]
     public DateTime CreateTime { get; set; } = DateTime.Now;
 

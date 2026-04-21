@@ -98,9 +98,9 @@
             <span class="ms-3 flex-fill"></span>
             <Logout ImageUrl="@Icon" DisplayName="@DisplayName" UserName="@UserName">
                 <LinkTemplate>
-                    <a href="#"><i class="fa-solid fa-suitcase"></i>个人中心</a>
-                    <a href="#"><i class="fa-solid fa-cog"></i>设置</a>
-                    <a href="#"><i class="fa-solid fa-bell"></i>通知<span class="badge badge-pill badge-success"></span></a>
+                    <a href="/sys/profile"><i class="fa-solid fa-suitcase"></i>个人中心</a>
+                    <a href="/sys/settings"><i class="fa-solid fa-cog"></i>设置</a>
+                    <a href="/sys/notifications"><i class="fa-solid fa-bell"></i>通知</a>
                     <a href="#" @onclick="OnLogout" @onclick:preventDefault><i class="fa-solid fa-sign-out"></i>退出登录</a>
                 </LinkTemplate>
             </Logout>
@@ -204,7 +204,7 @@
     private static List<MenuItem> BuildMenuTree(List<SysMenu> allMenus, int parentId)
     {
         var result = new List<MenuItem>();
-        var children = allMenus.Where(m => m.ParentId == parentId).OrderBy(m => m.Sort).ToList();
+        var children = allMenus.Where(m => m.ParentId == parentId && m.IsVisible).OrderBy(m => m.Sort).ToList();
 
         foreach (var menu in children)
         {
@@ -222,6 +222,26 @@
                 item.Items = subMenus;
             }
 
+            result.Add(item);
+        }
+
+        return result;
+    }
+
+    private static List<MenuItem> BuildUserMenuTree(List<SysMenu> allMenus)
+    {
+        var result = new List<MenuItem>();
+        var userMenus = allMenus.Where(m => m.IsVisible).OrderBy(m => m.Sort).ToList();
+
+        foreach (var menu in userMenus)
+        {
+            var item = new MenuItem
+            {
+                Text = menu.Text,
+                Icon = menu.Icon,
+                Url = menu.Url,
+                Match = NavLinkMatch.Prefix
+            };
             result.Add(item);
         }
 

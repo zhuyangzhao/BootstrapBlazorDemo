@@ -106,10 +106,15 @@ public partial class Menus : ComponentBase
             if (type == ItemChangedType.Add)
             {
                 item.CreateTime = DateTime.Now;
+                item.IsVisible = true;
                 await MenuRepo!.InsertAsync(item);
             }
             else
             {
+                if (!item.IsVisible)
+                {
+                    await HideChildMenusAsync(item.Id);
+                }
                 await MenuRepo!.UpdateAsync(item);
             }
             await LoadDataAsync();
@@ -119,6 +124,17 @@ public partial class Menus : ComponentBase
         {
             System.Diagnostics.Debug.WriteLine($"Save error: {ex.Message}");
             return false;
+        }
+    }
+
+    private async Task HideChildMenusAsync(int parentId)
+    {
+        var childMenus = AllMenus.Where(m => m.ParentId == parentId).ToList();
+        foreach (var child in childMenus)
+        {
+            child.IsVisible = false;
+            await MenuRepo!.UpdateAsync(child);
+            await HideChildMenusAsync(child.Id);
         }
     }
 

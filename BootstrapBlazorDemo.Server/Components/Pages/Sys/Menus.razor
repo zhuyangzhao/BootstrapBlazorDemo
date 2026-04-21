@@ -29,6 +29,7 @@
             </TableColumn>
             <TableColumn @bind-Field="@context.Url" />
             <TableColumn @bind-Field="@context.Sort" />
+            <TableColumn @bind-Field="@context.IsVisible" />
         </TableColumns>
         <EditTemplate Context="menu">
             <div class="row g-3">
@@ -46,6 +47,9 @@
                 </div>
                 <div class="col-6">
                     <BootstrapInputNumber @bind-Value="menu.Sort" />
+                </div>
+                <div class="col-6">
+                    <Switch @bind-Value="menu.IsVisible" OnText="显示" OffText="隐藏" />
                 </div>
             </div>
         </EditTemplate>

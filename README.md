@@ -34,6 +34,9 @@ BootstrapBlazorDemo/
 │   │   │   │   ├── Config.razor         # 系统配置
 │   │   │   │   ├── Enums.razor          # 枚举档案
 │   │   │   │   ├── Tasks.razor          # 任务调度
+│   │   │   │   ├── Profile.razor        # 个人中心
+│   │   │   │   ├── Settings.razor       # 系统设置
+│   │   │   │   ├── Notifications.razor  # 通知管理
 │   │   │   │   └── PermissionTree.razor # 权限树
 │   │   │   ├── Sales/                   # 销售管理
 │   │   │   │   ├── Orders.razor         # 订单管理
@@ -50,10 +53,11 @@ BootstrapBlazorDemo/
 │   ├── Models/                          # 数据模型
 │   │   ├── SysUser.cs                   # 系统用户
 │   │   ├── SysRole.cs                   # 系统角色
-│   │   ├── SysMenu.cs                   # 系统菜单
+│   │   ├── SysMenu.cs                   # 系统菜单（含 IsVisible 是否显示）
 │   │   ├── SysLog.cs                    # 系统日志
 │   │   ├── SysConfig.cs                 # 系统配置
 │   │   ├── SysEnum.cs                   # 枚举档案
+│   │   ├── SysNotification.cs          # 系统通知
 │   │   ├── Customer.cs                  # 客户
 │   │   ├── Supplier.cs                  # 供应商
 │   │   ├── Product.cs                   # 产品
@@ -81,13 +85,16 @@ BootstrapBlazorDemo/
 
 ### 系统管理
 
-- **用户管理**: 系统用户 CRUD，支持角色分配
-- **角色管理**: 角色 CRUD，权限配置
-- **菜单管理**: 动态菜单配置
+- **个人中心**: 修改显示名称、修改密码、查看个人信息
+- **系统设置**: 系统名称、系统配置、日志设置、安全设置
+- **菜单管理**: 动态菜单配置，支持是否显示控制
 - **枚举档案**: 系统预制枚举（订单状态、信用等级、运输方式）和自定义枚举
 - **系统配置**: 可配置系统参数（LogLevel、LogRetentionDays 等）
 - **日志管理**: HTTP 请求日志、服务端分页、导出 Excel、清理功能
+- **通知管理**: 系统通知查看、标记已读、一键已读
 - **任务调度**: 后台定时任务（如日志自动清理）
+- **用户管理**: 系统用户 CRUD，支持角色分配
+- **角色管理**: 角色 CRUD，权限配置
 
 ### 销售管理
 

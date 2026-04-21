@@ -25,6 +25,7 @@ public class DbInitializer
         _fsql.CodeFirst.SyncStructure<SysLog>();
         _fsql.CodeFirst.SyncStructure<SysMenu>();
         _fsql.CodeFirst.SyncStructure<SysRoleMenu>();
+        _fsql.CodeFirst.SyncStructure<SysNotification>();
 
         await SeedDataAsync();
         await MigratePermissionsAsync();
@@ -169,21 +170,21 @@ public class DbInitializer
         {
             var menus = new List<SysMenu>
             {
-                new() { Id = 1, ParentId = 0, Text = "工作台", Icon = "fa-solid fa-fw fa-home", Url = "/home", Sort = 1, CreateTime = DateTime.Now },
-                new() { Id = 2, ParentId = 0, Text = "系统管理", Icon = "fa-solid fa-fw fa-cog", Url = "", Sort = 2, CreateTime = DateTime.Now },
-                new() { Id = 3, ParentId = 2, Text = "用户管理", Icon = "fa-solid fa-fw fa-user", Url = "/sys/users", Sort = 1, CreateTime = DateTime.Now },
-                new() { Id = 4, ParentId = 2, Text = "角色管理", Icon = "fa-solid fa-fw fa-users", Url = "/sys/roles", Sort = 2, CreateTime = DateTime.Now },
-                new() { Id = 5, ParentId = 2, Text = "菜单管理", Icon = "fa-solid fa-fw fa-bars", Url = "/sys/menus", Sort = 3, CreateTime = DateTime.Now },
-                new() { Id = 6, ParentId = 2, Text = "枚举档案", Icon = "fa-solid fa-fw fa-list-alt", Url = "/sys/enums", Sort = 4, CreateTime = DateTime.Now },
-                new() { Id = 7, ParentId = 2, Text = "系统参数", Icon = "fa-solid fa-fw fa-cogs", Url = "/sys/config", Sort = 5, CreateTime = DateTime.Now },
-                new() { Id = 8, ParentId = 2, Text = "日志管理", Icon = "fa-solid fa-fw fa-file", Url = "/sys/logs", Sort = 6, CreateTime = DateTime.Now },
-                new() { Id = 9, ParentId = 2, Text = "定时任务", Icon = "fa-solid fa-fw fa-clock", Url = "/sys/tasks", Sort = 7, CreateTime = DateTime.Now },
-                new() { Id = 10, ParentId = 0, Text = "基础档案", Icon = "fa-solid fa-fw fa-folder", Url = "", Sort = 3, CreateTime = DateTime.Now },
-                new() { Id = 11, ParentId = 10, Text = "商品管理", Icon = "fa-solid fa-fw fa-box", Url = "/base/products", Sort = 1, CreateTime = DateTime.Now },
-                new() { Id = 12, ParentId = 10, Text = "客户管理", Icon = "fa-solid fa-fw fa-building", Url = "/base/customers", Sort = 2, CreateTime = DateTime.Now },
-                new() { Id = 13, ParentId = 10, Text = "供应商管理", Icon = "fa-solid fa-fw fa-truck", Url = "/base/suppliers", Sort = 3, CreateTime = DateTime.Now },
-                new() { Id = 14, ParentId = 0, Text = "销售管理", Icon = "fa-solid fa-fw fa-shopping-cart", Url = "", Sort = 4, CreateTime = DateTime.Now },
-                new() { Id = 15, ParentId = 14, Text = "订单管理", Icon = "fa-solid fa-fw fa-file-text", Url = "/orders", Sort = 1, CreateTime = DateTime.Now }
+                new() { Id = 1, ParentId = 0, Text = "工作台", Icon = "fa-solid fa-fw fa-home", Url = "/home", Sort = 1, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 2, ParentId = 0, Text = "系统管理", Icon = "fa-solid fa-fw fa-cog", Url = "", Sort = 2, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 3, ParentId = 2, Text = "用户管理", Icon = "fa-solid fa-fw fa-user", Url = "/sys/users", Sort = 1, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 4, ParentId = 2, Text = "角色管理", Icon = "fa-solid fa-fw fa-users", Url = "/sys/roles", Sort = 2, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 5, ParentId = 2, Text = "菜单管理", Icon = "fa-solid fa-fw fa-bars", Url = "/sys/menus", Sort = 3, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 6, ParentId = 2, Text = "枚举档案", Icon = "fa-solid fa-fw fa-list-alt", Url = "/sys/enums", Sort = 4, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 7, ParentId = 2, Text = "系统参数", Icon = "fa-solid fa-fw fa-cogs", Url = "/sys/config", Sort = 5, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 8, ParentId = 2, Text = "日志管理", Icon = "fa-solid fa-fw fa-file", Url = "/sys/logs", Sort = 6, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 9, ParentId = 2, Text = "定时任务", Icon = "fa-solid fa-fw fa-clock", Url = "/sys/tasks", Sort = 7, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 10, ParentId = 0, Text = "基础档案", Icon = "fa-solid fa-fw fa-folder", Url = "", Sort = 3, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 11, ParentId = 10, Text = "商品管理", Icon = "fa-solid fa-fw fa-box", Url = "/base/products", Sort = 1, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 12, ParentId = 10, Text = "客户管理", Icon = "fa-solid fa-fw fa-building", Url = "/base/customers", Sort = 2, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 13, ParentId = 10, Text = "供应商管理", Icon = "fa-solid fa-fw fa-truck", Url = "/base/suppliers", Sort = 3, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 14, ParentId = 0, Text = "销售管理", Icon = "fa-solid fa-fw fa-shopping-cart", Url = "", Sort = 4, IsVisible = true, CreateTime = DateTime.Now },
+                new() { Id = 15, ParentId = 14, Text = "订单管理", Icon = "fa-solid fa-fw fa-file-text", Url = "/orders", Sort = 1, IsVisible = true, CreateTime = DateTime.Now }
             };
             await _fsql.Insert<SysMenu>().AppendData(menus).ExecuteAffrowsAsync();
         }
@@ -200,6 +201,9 @@ public class DbInitializer
                 { "系统参数", "fa-solid fa-fw fa-cogs" },
                 { "日志管理", "fa-solid fa-fw fa-file" },
                 { "定时任务", "fa-solid fa-fw fa-clock" },
+                { "个人中心", "fa-solid fa-fw fa-user" },
+                { "系统设置", "fa-solid fa-fw fa-wrench" },
+                { "通知管理", "fa-solid fa-fw fa-bell" },
                 { "基础档案", "fa-solid fa-fw fa-folder" },
                 { "商品管理", "fa-solid fa-fw fa-box" },
                 { "客户管理", "fa-solid fa-fw fa-building" },
@@ -207,6 +211,22 @@ public class DbInitializer
                 { "销售管理", "fa-solid fa-fw fa-shopping-cart" },
                 { "订单管理", "fa-solid fa-fw fa-file-text" }
             };
+
+            // 添加缺失的菜单
+            var newMenus = new List<SysMenu>
+            {
+                new() { ParentId = 2, Text = "个人中心", Icon = "fa-solid fa-fw fa-user", Url = "/sys/profile", Sort = 8, CreateTime = DateTime.Now },
+                new() { ParentId = 2, Text = "系统设置", Icon = "fa-solid fa-fw fa-wrench", Url = "/sys/settings", Sort = 9, CreateTime = DateTime.Now },
+                new() { ParentId = 2, Text = "通知管理", Icon = "fa-solid fa-fw fa-bell", Url = "/sys/notifications", Sort = 10, CreateTime = DateTime.Now }
+            };
+            foreach (var menu in newMenus)
+            {
+                var exists = await _fsql.Select<SysMenu>().Where(m => m.Text == menu.Text).FirstAsync();
+                if (exists == null)
+                {
+                    await _fsql.Insert(menu).ExecuteAffrowsAsync();
+                }
+            }
 
             foreach (var kvp in icons)
             {
