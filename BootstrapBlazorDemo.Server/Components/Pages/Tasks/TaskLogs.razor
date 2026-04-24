@@ -10,7 +10,7 @@
 <div class="mt-3">
     <Table TItem="SysTaskLog" @ref="LogTable" IsBordered="true" IsStriped="true" ShowToolbar="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
-           ShowSearch="true" SearchModel="@SearchModel"
+           ShowSearch="true" SearchModel="@SearchModel" ShowDefaultButtons="false" ShowExtendButtons="false"
            OnQueryAsync="OnQueryAsync" IsExcel="false" IsMultipleSelect="true" ShowExportButton="true">
         <TableColumns>
             <TableColumn @bind-Field="@context.TaskName" Searchable="true" Filterable="true" />
