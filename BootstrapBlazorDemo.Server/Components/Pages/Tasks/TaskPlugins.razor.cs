@@ -16,6 +16,7 @@ public partial class TaskPlugins
     [Inject]
     private ToastService? ToastService { get; set; }
 
+    private Table<PluginFileInfo>? PluginTable { get; set; }
     private IBrowserFile? SelectedFile { get; set; }
     private bool IsUploading { get; set; }
 
@@ -112,6 +113,19 @@ public partial class TaskPlugins
         {
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "删除失败", Content = result.Message });
         }
+    }
+
+    private async Task<bool> OnDeleteSelected(IEnumerable<PluginFileInfo> items)
+    {
+        if (PluginLoader == null) return false;
+
+        foreach (var item in items)
+        {
+            await PluginLoader.DeletePluginAsync(item.FileName);
+        }
+        await RefreshAsync();
+        await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "删除成功", Content = $"已删除 {items.Count()} 个插件" });
+        return true;
     }
 
     private static string FormatSize(long bytes)
