@@ -3,7 +3,6 @@
 @attribute [Authorize]
 @using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Services.Tasks
-@using Microsoft.AspNetCore.Components.Forms
 
 <PageTitle>任务插件管理</PageTitle>
 
@@ -12,7 +11,8 @@
         <h4>插件管理</h4>
         <div>
             <Button Icon="fa-solid fa-sync" Text="刷新" Color="Color.Success" OnClick="Refresh" />
-            <Button Icon="fa-solid fa-upload" Text="上传" Color="Color.Primary" OnClick="ShowUploadModal" />
+            <ButtonUpload TValue="string" IsDisabled="IsUploading" ShowProgress="true" ShowUploadFileList="false"
+                        OnChange="@OnUploadChange" Icon="fa-solid fa-upload" Text="上传" Color="Color.Primary"></ButtonUpload>
         </div>
     </div>
 
@@ -75,18 +75,3 @@
         共 @PluginFiles.Count 个插件，已启用 @PluginFiles.Count(p => p.IsEnabled) 个
     </div>
 </div>
-
-<Modal @bind-IsOpen="@IsUploadModalOpen" Title="上传插件">
-    <BodyTemplate>
-        <div class="mb-3">
-            <InputFile OnChange="OnFileSelected" accept=".dll" />
-        </div>
-        <div class="text-muted small">
-            只能上传 .dll 文件，最大 10MB。插件需实现 ITaskExecutor 接口。
-        </div>
-    </BodyTemplate>
-    <FooterTemplate>
-        <Button Text="取消" OnClick="CloseUploadModal" />
-        <Button Text="上传" Color="Color.Primary" IsDisabled="!HasSelectedFile" IsLoading="IsUploading" OnClick="UploadFile" />
-    </FooterTemplate>
-</Modal>

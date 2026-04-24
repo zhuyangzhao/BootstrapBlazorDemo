@@ -9,7 +9,6 @@ public partial class TaskPlugins
 {
     private List<PluginFileInfo> PluginFiles { get; set; } = new();
     private string PluginPath { get; set; } = string.Empty;
-    private bool IsUploadModalOpen { get; set; }
 
     [Inject]
     private IPluginLoader? PluginLoader { get; set; }
@@ -18,7 +17,6 @@ public partial class TaskPlugins
     private ToastService? ToastService { get; set; }
 
     private IBrowserFile? SelectedFile { get; set; }
-    private bool HasSelectedFile => SelectedFile != null;
     private bool IsUploading { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -40,17 +38,6 @@ public partial class TaskPlugins
 
     private void Refresh() => _ = RefreshAsync();
 
-    private void ShowUploadModal()
-    {
-        SelectedFile = null;
-        IsUploadModalOpen = true;
-    }
-
-    private void CloseUploadModal()
-    {
-        IsUploadModalOpen = false;
-    }
-
     private async Task UploadFile()
     {
         if (SelectedFile == null || PluginLoader == null) return;
@@ -62,7 +49,6 @@ public partial class TaskPlugins
             if (result.Success)
             {
                 await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
-                IsUploadModalOpen = false;
                 await RefreshAsync();
             }
             else
@@ -89,9 +75,17 @@ public partial class TaskPlugins
         }
     }
 
-    private void OnFileSelected(InputFileChangeEventArgs e)
+    private async Task OnUploadChange(UploadFile file)
     {
-        SelectedFile = e.File;
+        if (!string.IsNullOrEmpty(file.FileName) && file.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            SelectedFile = new UploadFileBrowserFile(file);
+            await UploadFile();
+        }
+        else
+        {
+            await ToastService!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "提示", Content = "只能上传 .dll 文件" });
+        }
     }
 
     private async Task TogglePlugin(string fileName, bool enabled)
@@ -132,5 +126,22 @@ public partial class TaskPlugins
         if (bytes < 1024) return $"{bytes} B";
         if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
         return $"{bytes / (1024.0 * 1024.0):F1} MB";
+    }
+
+    private class UploadFileBrowserFile : IBrowserFile
+    {
+        private readonly UploadFile _file;
+
+        public UploadFileBrowserFile(UploadFile file) => _file = file;
+
+        public string Name => _file.FileName ?? "";
+        public DateTimeOffset LastModified => DateTimeOffset.Now;
+        public long Size => _file.Size;
+        public string ContentType => "application/octet-stream";
+
+        public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
+        {
+            return new MemoryStream();
+        }
     }
 }
