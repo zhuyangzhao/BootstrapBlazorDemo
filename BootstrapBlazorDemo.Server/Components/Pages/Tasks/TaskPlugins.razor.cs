@@ -77,15 +77,8 @@ public partial class TaskPlugins
 
     private async Task OnUploadChange(UploadFile file)
     {
-        if (!string.IsNullOrEmpty(file.FileName) && file.FileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-        {
-            SelectedFile = new UploadFileBrowserFile(file);
-            await UploadFile();
-        }
-        else
-        {
-            await ToastService!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "提示", Content = "只能上传 .dll 文件" });
-        }
+        SelectedFile = new UploadFileBrowserFile(file);
+        await UploadFile();
     }
 
     private async Task TogglePlugin(string fileName, bool enabled)
