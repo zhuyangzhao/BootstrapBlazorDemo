@@ -55,18 +55,42 @@ public partial class MainLayout : IDisposable
         }
 
         NavigationManager.LocationChanged += OnLocationChanged;
+
+        var uri = NavigationManager.Uri;
+        if (uri.EndsWith("/") && !uri.EndsWith("/home"))
+        {
+            NavigationManager.NavigateTo("/home", true);
+            return;
+        }
+
+        try
+        {
+            if (!string.IsNullOrEmpty(uri))
+            {
+                var relativeUrl = NavigationManager.ToBaseRelativePath(uri);
+                UpdateMenuActiveState(relativeUrl);
+            }
+        }
+        catch { }
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
-        UpdateMenuActiveState(e.Location);
+        try
+        {
+            var relativeUrl = NavigationManager.ToBaseRelativePath(e.Location);
+            UpdateMenuActiveState(relativeUrl);
+        }
+        catch { }
     }
 
-    private void UpdateMenuActiveState(string url)
+    private void UpdateMenuActiveState(string? relativeUrl)
     {
         if (_menus == null) return;
+        if (string.IsNullOrEmpty(relativeUrl)) relativeUrl = "";
 
-        var hasActiveUrl = !string.IsNullOrEmpty(url) && url != "/";
+        var hasActiveUrl = !string.IsNullOrEmpty(relativeUrl);
+
         foreach (var menu in _menus)
         {
             if (string.IsNullOrEmpty(menu.Url))
@@ -75,11 +99,23 @@ public partial class MainLayout : IDisposable
             }
             else if (hasActiveUrl)
             {
-                menu.IsActive = url.StartsWith(menu.Url, StringComparison.OrdinalIgnoreCase);
+                menu.IsActive = relativeUrl.StartsWith(menu.Url, StringComparison.OrdinalIgnoreCase);
             }
             else
             {
                 menu.IsActive = false;
+            }
+        }
+
+        var activeMenus = _menus.Where(m => m.IsActive).ToList();
+        if (activeMenus.Count > 1)
+        {
+            var longestMatch = activeMenus
+                .OrderByDescending(m => m.Url?.Length ?? 0)
+                .First();
+            foreach (var menu in activeMenus)
+            {
+                menu.IsActive = menu == longestMatch;
             }
         }
 
@@ -106,13 +142,19 @@ public partial class MainLayout : IDisposable
 
         foreach (var menu in children)
         {
+            var isParentMenu = string.IsNullOrEmpty(menu.Url);
             var item = new MenuItem
             {
                 Text = menu.Text,
                 Icon = menu.Icon,
                 Url = menu.Url,
-                Match = string.IsNullOrEmpty(menu.Url) ? NavLinkMatch.All : NavLinkMatch.Prefix
+                Match = isParentMenu ? NavLinkMatch.All : NavLinkMatch.Prefix
             };
+
+            if (menu.Url == "/")
+            {
+                item.Match = NavLinkMatch.All;
+            }
 
             var subMenus = BuildMenuTree(allMenus, menu.Id);
             if (subMenus.Any())
