@@ -21,6 +21,7 @@ public partial class TaskPlugins
     private bool HasSelectedFile => SelectedFile != null;
     private bool IsUploading { get; set; }
 
+    #pragma warning disable CS4014
     protected override void OnInitialized()
     {
         if (PluginLoader != null)
@@ -29,6 +30,7 @@ public partial class TaskPlugins
         }
         Refresh();
     }
+#pragma warning restore CS4014
 
     private void Refresh()
     {
@@ -73,7 +75,9 @@ public partial class TaskPlugins
             {
                 await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
                 UploadModal!.Close();
-                Refresh();
+                #pragma warning disable CS4014
+                Task.Run(() => Refresh());
+#pragma warning restore CS4014
             }
             else
             {
@@ -101,7 +105,9 @@ public partial class TaskPlugins
             PluginLoader.DisablePlugin(fileName);
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "禁用成功", Content = $"插件 {fileName} 已禁用" });
         }
-        Refresh();
+        #pragma warning disable CS4014
+                Task.Run(() => Refresh());
+#pragma warning restore CS4014
     }
 
     private async Task DeletePlugin(string fileName)
@@ -112,7 +118,9 @@ public partial class TaskPlugins
         if (result.Success)
         {
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "删除成功", Content = result.Message });
-            Refresh();
+            #pragma warning disable CS4014
+                Task.Run(() => Refresh());
+#pragma warning restore CS4014
         }
         else
         {
