@@ -24,7 +24,7 @@ public class SysLogRepository : Repository<SysLog>, ISysLogRepository
         return _fsql.Select<SysLog>().OrderByDescending(l => l.CreateTime).ToListAsync();
     }
 
-    public Task<QueryData<SysLog>> GetPagedAsync(QueryPageOptions options)
+    public override Task<QueryData<SysLog>> GetPagedAsync(QueryPageOptions options)
     {
         var select = _fsql.Select<SysLog>();
 

@@ -24,7 +24,7 @@ public class ProductRepository : Repository<Product>, IProductRepository
         return _fsql.Select<Product>().ToListAsync();
     }
 
-    public Task<QueryData<Product>> GetPagedAsync(QueryPageOptions options)
+    public override Task<QueryData<Product>> GetPagedAsync(QueryPageOptions options)
     {
         var select = _fsql.Select<Product>();
         return Task.FromResult(new QueryData<Product>

@@ -19,7 +19,7 @@ public class Repository<T> : IRepository<T> where T : class
 
     public virtual Task<T?> GetByIdAsync(int id)
     {
-        return _fsql.Select<T>().WhereDynamic(id).FirstAsync();
+        return _fsql.Select<T>().WhereDynamic(id).FirstAsync<T?>();
     }
 
     public virtual Task<int> GetCountAsync()

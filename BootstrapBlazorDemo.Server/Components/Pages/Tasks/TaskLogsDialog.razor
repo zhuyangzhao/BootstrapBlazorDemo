@@ -1,0 +1,15 @@
+@using BootstrapBlazor.Components
+@using BootstrapBlazorDemo.Server.Models
+@using BootstrapBlazorDemo.Server.Services
+
+<Table TItem="SysTaskLog" IsBordered="true" IsStriped="true"
+       IsPagination="true" PageItemsSource="new[] { 10, 20, 50 }"
+       OnQueryAsync="OnQuery">
+    <TableColumns>
+        <TableColumn @bind-Field="context.StartTime" Format="yyyy-MM-dd HH:mm:ss" />
+        <TableColumn @bind-Field="context.EndTime" Format="yyyy-MM-dd HH:mm:ss" />
+        <TableColumn @bind-Field="context.Result" />
+        <TableColumn @bind-Field="context.Message" />
+        <TableColumn @bind-Field="context.RetryAttempt" />
+    </TableColumns>
+</Table>

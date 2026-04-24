@@ -32,10 +32,10 @@ public partial class Profile : ComponentBase
         {
             UserModel.UserName = user.UserName;
             UserModel.DisplayName = user.RealName ?? user.UserName;
-            UserModel.RealName = user.RealName;
-            UserModel.Email = user.Email;
-            UserModel.Phone = user.Phone;
-            UserModel.RoleName = user.RoleName ?? "";
+            UserModel.RealName = user.RealName ?? string.Empty;
+            UserModel.Email = user.Email ?? string.Empty;
+            UserModel.Phone = user.Phone ?? string.Empty;
+            UserModel.RoleName = user.RoleName ?? string.Empty;
             UserModel.CreateTime = user.CreateTime;
             UserModel.Status = user.Status;
         }

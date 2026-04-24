@@ -33,6 +33,6 @@
             <hr />
             <div>@CurrentNotification?.Content</div>
         </div>
-        <Button Text="关闭" OnClick="() => ViewModal.Close()" />
+        <Button Text="关闭" OnClick="async () => await ViewModal!.Close()" />
     </Modal>
 </div>

@@ -88,7 +88,7 @@ public partial class Users : ComponentBase
         {
             if (item.IsAdmin())
             {
-                await Toast?.Warning($"用户 '{item.UserName}' 是管理员，不能删除");
+                await Toast!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "提示", Content = $"用户 '{item.UserName}' 是管理员，不能删除" });
                 return false;
             }
         }

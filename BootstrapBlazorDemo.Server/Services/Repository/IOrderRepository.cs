@@ -33,7 +33,7 @@ public class OrderRepository : Repository<OrderMain>, IOrderRepository
         });
     }
 
-    public async Task<OrderMain?> GetByIdAsync(int id)
+    public override async Task<OrderMain?> GetByIdAsync(int id)
     {
         return await _fsql.Select<OrderMain>().Where(o => o.Id == id).FirstAsync();
     }

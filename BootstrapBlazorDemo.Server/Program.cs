@@ -2,13 +2,13 @@ using BootstrapBlazorDemo.Server.Components;
 using BootstrapBlazorDemo.Server.Services;
 using BootstrapBlazorDemo.Server.Services.Document;
 using BootstrapBlazorDemo.Server.Services.FreeSql;
+using BootstrapBlazorDemo.Server.Services.Tasks;
 using BootstrapBlazorDemo.Server.Middleware;
 using FreeSql;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using System.Security.Claims;
 using System.Text;
-using Longbow.Tasks;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -75,6 +75,12 @@ builder.Services.AddScoped<ISysLogRepository, SysLogRepository>();
 builder.Services.AddScoped<ISysEnumTypeRepository, SysEnumTypeRepository>();
 builder.Services.AddScoped<ISysEnumItemRepository, SysEnumItemRepository>();
 builder.Services.AddScoped<ISysMenuRepository, SysMenuRepository>();
+builder.Services.AddScoped<ISysTaskRepository, SysTaskRepository>();
+builder.Services.AddScoped<ISysTaskLogRepository, SysTaskLogRepository>();
+
+builder.Services.AddSingleton<ISchedulerService, SchedulerService>();
+builder.Services.AddSingleton<ITaskExecutorFactory, TaskExecutorFactory>();
+builder.Services.AddSingleton<IPluginLoader, PluginLoader>();
 
 builder.Services.AddSingleton<AuthService>();
 builder.Services.AddSingleton<DbInitializer>();
@@ -82,6 +88,7 @@ builder.Services.AddSingleton<EnumCacheService>();
 builder.Services.AddSingleton<SysConfigService>();
 builder.Services.AddSingleton<LogService>();
 builder.Services.AddHostedService<LogCleanupService>();
+builder.Services.AddHostedService<SchedulerHostedService>();
 
 var docRegistry = new DocumentConfigRegistry();
 docRegistry.Register(SalesOrderConfig.Create());

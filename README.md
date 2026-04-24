@@ -34,6 +34,8 @@ BootstrapBlazorDemo/
 │   │   │   │   ├── Config.razor         # 系统配置
 │   │   │   │   ├── Enums.razor          # 枚举档案
 │   │   │   │   ├── Tasks.razor          # 任务调度
+│   │   │   │   ├── TaskPlugins.razor    # 插件管理
+│   │   │   │   ├── TaskLogs.razor       # 任务日志
 │   │   │   │   ├── Profile.razor        # 个人中心
 │   │   │   │   ├── Settings.razor       # 系统设置
 │   │   │   │   ├── Notifications.razor  # 通知管理
@@ -58,6 +60,8 @@ BootstrapBlazorDemo/
 │   │   ├── SysConfig.cs                 # 系统配置
 │   │   ├── SysEnum.cs                   # 枚举档案
 │   │   ├── SysNotification.cs          # 系统通知
+│   │   ├── SysTask.cs                   # 定时任务
+│   │   ├── SysTaskLog.cs                # 任务日志
 │   │   ├── Customer.cs                  # 客户
 │   │   ├── Supplier.cs                  # 供应商
 │   │   ├── Product.cs                   # 产品
@@ -68,6 +72,17 @@ BootstrapBlazorDemo/
 │   │   ├── SysConfigService.cs          # 配置服务
 │   │   ├── EnumCacheService.cs          # 枚举缓存
 │   │   ├── LogCleanupService.cs         # 日志清理
+│   │   ├── SchedulerService.cs          # 任务调度服务
+│   │   ├── SchedulerHostedService.cs    # 调度器后台服务
+│   │   ├── Tasks/                       # 任务执行器
+│   │   │   ├── ITaskExecutor.cs         # 任务执行器接口
+│   │   │   ├── PluginLoader.cs          # 插件加载器
+│   │   │   ├── TaskFactory.cs           # 任务工厂
+│   │   │   ├── LogCleanupExecutor.cs    # 日志清理执行器
+│   │   │   ├── DatabaseBackupExecutor.cs# 数据库备份执行器
+│   │   │   ├── HttpRequestExecutor.cs   # HTTP请求执行器
+│   │   │   ├── SqlExecutor.cs           # SQL执行器
+│   │   │   └── EmailSenderExecutor.cs   # 邮件发送执行器
 │   │   ├── FreeSql/                     # 数据访问
 │   │   │   ├── DbInitializer.cs         # 数据库初始化
 │   │   │   └── BaseRepository.cs        # 基础仓储
@@ -79,6 +94,10 @@ BootstrapBlazorDemo/
 │   ├── Middleware/                      # 中间件
 │   │   └── RequestLoggingMiddleware.cs  # 请求日志中间件
 │   └── Program.cs                       # 入口程序
+├── TaskPluginDemo/                      # 插件示例项目
+│   └── DemoTaskExecutor.cs              # 示例执行器
+└── docs/                                # 文档
+    └── task-system-design.md            # 任务系统设计文档
 ```
 
 ## 功能特性
@@ -93,6 +112,7 @@ BootstrapBlazorDemo/
 - **日志管理**: HTTP 请求日志、服务端分页、导出 Excel、清理功能
 - **通知管理**: 系统通知查看、标记已读、一键已读
 - **任务调度**: 后台定时任务（如日志自动清理）
+- **插件管理**: 动态加载插件，支持启用/禁用
 - **用户管理**: 系统用户 CRUD，支持角色分配
 - **角色管理**: 角色 CRUD，权限配置
 
@@ -113,6 +133,59 @@ BootstrapBlazorDemo/
 - **日志记录**: 请求日志自动记录，支持日志级别过滤
 - **数据初始化**: 种子数据自动初始化
 - **Excel 导出**: Table 组件支持导出 Excel
+- **任务调度系统**: 支持多种任务类型
+- **插件系统**: 动态加载和执行插件任务
+
+## 任务调度系统
+
+### 任务类型
+
+| 类型 | 说明 | 参数示例 |
+|------|------|----------|
+| 日志清理 | 清理历史日志 | `{"LogRetentionDays": 30}` |
+| 数据库备份 | 备份数据库 | `{"BackupPath": "Backup", "RetentionCount": 7}` |
+| HTTP请求 | 发送HTTP请求 | `{"Url": "https://api.example.com", "Method": "GET"}` |
+| SQL执行 | 执行SQL语句 | `{"Sql": "UPDATE users SET status=1"` |
+| 邮件发送 | 发送邮件 | `{"To": "user@example.com", "Subject": "Title"}` |
+| 插件任务 | 执行插件 | 选择插件名称和方法名 |
+
+### 触发方式
+
+- **Cron表达式**: 标准Cron格式（如 `0 2 * * *` 每天凌晨2点）
+- **间隔执行**: 每隔N秒/分/时执行
+- **单次执行**: 指定时间执行一次
+- **启动时执行**: 应用启动时立即执行
+
+### 插件系统
+
+#### 插件开发
+
+创建实现 `ITaskExecutor` 接口的类：
+
+```csharp
+using BootstrapBlazorDemo.Server.Models;
+using BootstrapBlazorDemo.Server.Services.Tasks;
+
+public class MyExecutor : ITaskExecutor
+{
+    public string Name => "MyExecutor";
+    
+    public string Description => "我的自定义任务";
+    
+    public async Task ExecuteAsync(IServiceProvider provider, SysTask task, CancellationToken cancellationToken)
+    {
+        // 业务逻辑
+        Console.WriteLine($"执行任务: {task.Name}");
+    }
+}
+```
+
+#### 插件配置
+
+1. 编译插件项目生成 DLL
+2. 将 DLL 上传到插件管理页面或复制到 `plugins/` 目录
+3. 在插件管理中启用插件
+4. 创建任务时选择"插件任务"类型
 
 ## 快速开始
 
@@ -156,6 +229,8 @@ dotnet run
 4. **日志管理**: 可配置日志级别、分类、导出
 5. **服务端分页**: 大数据量场景优化
 6. **FreeSQL ORM**: 简洁高效的数据库访问
+7. **任务调度**: 支持多种任务类型和触发方式
+8. **插件系统**: 动态加载扩展任务功能
 
 ## 数据库
 

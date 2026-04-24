@@ -15,6 +15,50 @@ public partial class Menus : ComponentBase
 
     private List<SysMenu> AllMenus { get; set; } = new();
     private List<SelectedItem> ParentMenuItems { get; set; } = new();
+    private List<SelectedItem> IconItems { get; set; } = new();
+
+    private static readonly List<(string Value, string Text)> CommonIcons = new()
+    {
+        ("fa-solid fa-fw fa-home", "fa-home 首页"),
+        ("fa-solid fa-fw fa-cog", "fa-cog 系统"),
+        ("fa-solid fa-fw fa-user", "fa-user 用户"),
+        ("fa-solid fa-fw fa-users", "fa-users 角色"),
+        ("fa-solid fa-fw fa-bars", "fa-bars 菜单"),
+        ("fa-solid fa-fw fa-list-alt", "fa-list-alt 枚举"),
+        ("fa-solid fa-fw fa-cogs", "fa-cogs 参数"),
+        ("fa-solid fa-fw fa-file", "fa-file 日志"),
+        ("fa-solid fa-fw fa-clock", "fa-clock 定时任务"),
+        ("fa-solid fa-fw fa-list", "fa-list 列表"),
+        ("fa-solid fa-fw fa-file-text", "fa-file-text 文本"),
+        ("fa-solid fa-fw fa-plug", "fa-plug 插件"),
+        ("fa-solid fa-fw fa-folder", "fa-folder 档案"),
+        ("fa-solid fa-fw fa-box", "fa-box 商品"),
+        ("fa-solid fa-fw fa-building", "fa-building 客户"),
+        ("fa-solid fa-fw fa-truck", "fa-truck 供应商"),
+        ("fa-solid fa-fw fa-shopping-cart", "fa-shopping-cart 销售"),
+        ("fa-solid fa-fw fa-wrench", "fa-wrench 设置"),
+        ("fa-solid fa-fw fa-bell", "fa-bell 通知"),
+        ("fa-solid fa-fw fa-save", "fa-save 保存"),
+        ("fa-solid fa-fw fa-edit", "fa-edit 编辑"),
+        ("fa-solid fa-fw fa-trash", "fa-trash 删除"),
+        ("fa-solid fa-fw fa-plus", "fa-plus 添加"),
+        ("fa-solid fa-fw fa-search", "fa-search 搜索"),
+        ("fa-solid fa-fw fa-refresh", "fa-refresh 刷新"),
+        ("fa-solid fa-fw fa-upload", "fa-upload 上传"),
+        ("fa-solid fa-fw fa-download", "fa-download 下载"),
+        ("fa-solid fa-fw fa-print", "fa-print 打印"),
+        ("fa-solid fa-fw fa-excel", "fa-excel Excel"),
+        ("fa-solid fa-fw fa-table", "fa-table 表格"),
+        ("fa-solid fa-fw fa-chart-bar", "fa-chart-bar 图表"),
+        ("fa-solid fa-fw fa-database", "fa-database 数据库"),
+        ("fa-solid fa-fw fa-server", "fa-server 服务器"),
+        ("fa-solid fa-fw fa-cloud", "fa-cloud 云"),
+        ("fa-solid fa-fw fa-link", "fa-link 链接"),
+        ("fa-solid fa-fw fa-power-off", "fa-power-off 开关"),
+        ("fa-solid fa-fw fa-check", "fa-check 正确"),
+        ("fa-solid fa-fw fa-times", "fa-times 关闭"),
+        ("fa-solid fa-fw fa-question-circle", "fa-question-circle 帮助"),
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -27,6 +71,17 @@ public partial class Menus : ComponentBase
 
         AllMenus = await MenuRepo.GetAllAsync();
         BuildParentMenuItems();
+        BuildIconItems();
+    }
+
+    private void BuildIconItems()
+    {
+        IconItems = CommonIcons.Select(i => new SelectedItem(i.Value, i.Text)).ToList();
+    }
+
+    private Task OnIconChanged(SelectedItem item)
+    {
+        return Task.CompletedTask;
     }
 
     private void BuildParentMenuItems()

@@ -24,7 +24,7 @@ public class SupplierRepository : Repository<Supplier>, ISupplierRepository
         return _fsql.Select<Supplier>().ToListAsync();
     }
 
-    public Task<QueryData<Supplier>> GetPagedAsync(QueryPageOptions options)
+    public override Task<QueryData<Supplier>> GetPagedAsync(QueryPageOptions options)
     {
         var select = _fsql.Select<Supplier>();
         return Task.FromResult(new QueryData<Supplier>

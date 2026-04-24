@@ -72,7 +72,7 @@ public partial class Roles : ComponentBase
         {
             if (item.IsSystem)
             {
-                await Toast?.Warning($"角色 '{item.RoleName}' 是系统角色，不能删除");
+                await Toast!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "提示", Content = $"角色 '{item.RoleName}' 是系统角色，不能删除" });
                 return false;
             }
         }

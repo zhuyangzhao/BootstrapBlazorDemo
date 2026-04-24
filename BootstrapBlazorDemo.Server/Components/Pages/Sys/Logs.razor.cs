@@ -74,7 +74,7 @@ public partial class Logs : ComponentBase
             if (result)
             {
                 var deleted = await LogRepo!.DeleteAllAsync();
-                await Swal.Show(new SwalOption
+                await Swal!.Show(new SwalOption
                 {
                     Category = SwalCategory.Success,
                     Title = "清空完成",

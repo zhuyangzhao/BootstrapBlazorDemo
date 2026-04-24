@@ -8,7 +8,6 @@ public class LogCleanupService : IHostedService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<LogCleanupService> _logger;
-    private CancellationTokenSource? _cts;
 
     public LogCleanupService(IServiceScopeFactory scopeFactory, ILogger<LogCleanupService> logger)
     {

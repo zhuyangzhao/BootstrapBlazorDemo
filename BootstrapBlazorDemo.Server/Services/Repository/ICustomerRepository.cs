@@ -24,7 +24,7 @@ public class CustomerRepository : Repository<Customer>, ICustomerRepository
         return _fsql.Select<Customer>().ToListAsync();
     }
 
-    public Task<QueryData<Customer>> GetPagedAsync(QueryPageOptions options)
+    public override Task<QueryData<Customer>> GetPagedAsync(QueryPageOptions options)
     {
         var select = _fsql.Select<Customer>();
         return Task.FromResult(new QueryData<Customer>

@@ -2,77 +2,178 @@
 @page "/"
 @attribute [TabItemOption(Text = "工作台", Icon = "fa-solid fa-home", Closable = false)]
 @attribute [Authorize]
-@using BootstrapBlazorDemo.Server.Data
+@using BootstrapBlazor.Components
 @using BootstrapBlazorDemo.Server.Models
+@using FreeSql
 
 <PageTitle>工作台</PageTitle>
 
-<h3 class="mb-4">工作台</h3>
+<div class="mt-3">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h3>工作台</h3>
+        <div class="d-flex gap-2">
+            <Button Icon="fa-solid fa-plus" Text="新增任务" Color="Color.Primary" OnClick="GoToTasks" />
+            <Button Icon="fa-solid fa-users" Text="用户管理" Color="Color.Info" OnClick="GoToUsers" />
+            <Button Icon="fa-solid fa-cog" Text="系统设置" Color="Color.Secondary" OnClick="GoToSettings" />
+            <Button Icon="fa-solid fa-sync" Text="刷新" Color="Color.Success" OnClick="RefreshData" />
+        </div>
+    </div>
 
-<Row ItemsPerRow="ItemsPerRow.Four" class="mb-4">
-    <BootstrapBlazor.Components.Card>
-        <BodyTemplate>
-            <div class="text-center">
-                <div class="mb-2" style="font-size: 2rem; color: #0d6efd;">
-                    <i class="fa fa-shopping-cart"></i>
+    <Row ItemsPerRow="ItemsPerRow.Three" class="mb-4">
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">待办事项</div>
+                        <div style="font-size: 1.8rem; font-weight: bold; color: #fd7e14;">@TodoCount</div>
+                    </div>
+                    <div style="font-size: 2rem; color: #fd7e14;">
+                        <i class="fa-solid fa-clipboard-list"></i>
+                    </div>
                 </div>
-                <div style="font-size: 2rem; font-weight: bold;">@OrderCount</div>
-                <div class="text-muted">订单总数</div>
-            </div>
-        </BodyTemplate>
-    </BootstrapBlazor.Components.Card>
-    <BootstrapBlazor.Components.Card>
-        <BodyTemplate>
-            <div class="text-center">
-                <div class="mb-2" style="font-size: 2rem; color: #198754;">
-                    <i class="fa fa-check-circle"></i>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">进行中任务</div>
+                        <div style="font-size: 1.8rem; font-weight: bold; color: #0d6efd;">@RunningTaskCount</div>
+                    </div>
+                    <div style="font-size: 2rem; color: #0d6efd;">
+                        <i class="fa-solid fa-spinner"></i>
+                    </div>
                 </div>
-                <div style="font-size: 2rem; font-weight: bold;">@CompletedCount</div>
-                <div class="text-muted">已完成订单</div>
-            </div>
-        </BodyTemplate>
-    </BootstrapBlazor.Components.Card>
-    <BootstrapBlazor.Components.Card>
-        <BodyTemplate>
-            <div class="text-center">
-                <div class="mb-2" style="font-size: 2rem; color: #ffc107;">
-                    <i class="fa fa-clock"></i>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small">系统预警</div>
+                        <div style="font-size: 1.8rem; font-weight: bold; color: #dc3545;">@WarningCount</div>
+                    </div>
+                    <div style="font-size: 2rem; color: #dc3545;">
+                        <i class="fa-solid fa-bell"></i>
+                    </div>
                 </div>
-                <div style="font-size: 2rem; font-weight: bold;">@PendingCount</div>
-                <div class="text-muted">待处理订单</div>
-            </div>
-        </BodyTemplate>
-    </BootstrapBlazor.Components.Card>
-    <BootstrapBlazor.Components.Card>
-        <BodyTemplate>
-            <div class="text-center">
-                <div class="mb-2" style="font-size: 2rem; color: #dc3545;">
-                    <i class="fa fa-money-bill"></i>
-                </div>
-                <div style="font-size: 2rem; font-weight: bold;">@TotalAmount.ToString("N2")</div>
-                <div class="text-muted">销售总额</div>
-            </div>
-        </BodyTemplate>
-    </BootstrapBlazor.Components.Card>
-</Row>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+    </Row>
 
-<Row ItemsPerRow="ItemsPerRow.One">
-    <BootstrapBlazor.Components.Card>
-        <HeaderTemplate>
-            <span>近期订单</span>
-        </HeaderTemplate>
-        <BodyTemplate>
-            <Table TItem="OrderMain" Items="RecentOrders" IsBordered="true" IsStriped="true" ShowLineNo="true">
-                <TableColumns>
-                    <TableColumn @bind-Field="@context.OrderNo" />
-                    <TableColumn @bind-Field="@context.CustomerName" />
-                    <TableColumn @bind-Field="@context.OrderDate" Format="yyyy-MM-dd" />
-                    <TableColumn @bind-Field="@context.TotalAmount" Format="N2" />
-                    <TableColumn @bind-Field="@context.Status" />
-                </TableColumns>
-            </Table>
-        </BodyTemplate>
-    </BootstrapBlazor.Components.Card>
-</Row>
+    <Row ItemsPerRow="ItemsPerRow.Four" class="mb-4">
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #0d6efd;">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@UserCount</div>
+                    <div class="text-muted small">用户总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #198754;">
+                        <i class="fa-solid fa-tasks"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@TaskCount</div>
+                    <div class="text-muted small">任务总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #ffc107;">
+                        <i class="fa-solid fa-file-alt"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@LogCount</div>
+                    <div class="text-muted small">日志记录</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #6f42c1;">
+                        <i class="fa-solid fa-box"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@ProductCount</div>
+                    <div class="text-muted small">商品总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #20c997;">
+                        <i class="fa-solid fa-building"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@CustomerCount</div>
+                    <div class="text-muted small">客户总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #e91e63;">
+                        <i class="fa-solid fa-truck"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@SupplierCount</div>
+                    <div class="text-muted small">供应商总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #00bcd4;">
+                        <i class="fa-solid fa-shopping-cart"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@OrderCount</div>
+                    <div class="text-muted small">订单总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+        <BootstrapBlazor.Components.Card>
+            <BodyTemplate>
+                <div class="text-center">
+                    <div class="mb-2" style="font-size: 1.8rem; color: #6c757d;">
+                        <i class="fa-solid fa-server"></i>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: bold;">@MenuCount</div>
+                    <div class="text-muted small">菜单总数</div>
+                </div>
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+    </Row>
 
-
+    <Row ItemsPerRow="ItemsPerRow.One">
+        <BootstrapBlazor.Components.Card>
+            <HeaderTemplate>
+                <span><i class="fa-solid fa-clock"></i> 近期任务日志</span>
+                <a href="/tasks/logs" class="float-end small">查看更多</a>
+            </HeaderTemplate>
+            <BodyTemplate>
+                @if (RecentTaskLogs.Any())
+                {
+                    <Table TItem="SysTaskLog" Items="RecentTaskLogs" IsBordered="false" IsStriped="false" ShowToolbar="false" ShowHeader="false">
+                        <TableColumns>
+                            <TableColumn @bind-Field="context.TaskName" Text="任务" />
+                            <TableColumn @bind-Field="context.StartTime" Format="MM-dd HH:mm" Text="时间" Width="100" />
+                            <TableColumn @bind-Field="context.Result" Text="结果" Width="80" />
+                        </TableColumns>
+                    </Table>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">暂无任务日志</div>
+                }
+            </BodyTemplate>
+        </BootstrapBlazor.Components.Card>
+    </Row>
+</div>

@@ -40,7 +40,7 @@
                     <Select @bind-Value="menu.ParentId" Items="ParentMenuItems" ShowSearch="true" />
                 </div>
                 <div class="col-6">
-                    <BootstrapInput @bind-Value="menu.Icon" placeholder="图标类名" />
+                    <Select @bind-Value="menu.Icon" DisplayText="图标" Items="IconItems" ShowSearch="true" OnSelectedItemChanged="OnIconChanged" />
                 </div>
                 <div class="col-6">
                     <BootstrapInput @bind-Value="menu.Url" placeholder="路由" />
