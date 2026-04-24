@@ -1,7 +1,4 @@
 @inherits LayoutComponentBase
-@using System.Security.Claims
-@using BootstrapBlazorDemo.Server.Models
-@using BootstrapBlazorDemo.Server.Services
 
 <BootstrapBlazorRoot>
     <Drawer Placement="Placement.Right" @bind-IsOpen="@IsDrawerOpen" IsBackdrop="true">
@@ -130,12 +127,7 @@
 </div>
 
 @code {
-    private List<MenuItem>? Menus { get; set; }
     private string Icon => "images/Argo-C.png";
-    private string _userName = "";
-    private string _displayName = "未登录";
-    private string UserName => _userName;
-    private string DisplayName => _displayName;
 
     private bool IsDrawerOpen { get; set; }
     private bool IsFullSide { get; set; } = true;
@@ -145,106 +137,4 @@
     private bool ShowCollapseBar { get; set; } = true;
     private bool ShowSplitBar { get; set; } = true;
     private bool UseTabSet { get; set; } = true;
-
-    [Inject]
-    [NotNull]
-    private AuthenticationStateProvider? AuthenticationStateProvider { get; set; }
-
-    [Inject]
-    [NotNull]
-    private NavigationManager? NavigationManager { get; set; }
-
-    [Inject]
-    [NotNull]
-    private IJSRuntime? JSRuntime { get; set; }
-
-    [Inject]
-    [NotNull]
-    private ISysMenuRepository? MenuRepo { get; set; }
-
-    protected override async Task OnInitializedAsync()
-    {
-        base.OnInitialized();
-        
-        if (MenuRepo != null)
-        {
-            var sysMenus = await MenuRepo.GetAllAsync();
-            Menus = BuildMenuTree(sysMenus, 0);
-        }
-
-        try
-        {
-            var state = await AuthenticationStateProvider!.GetAuthenticationStateAsync();
-            var user = state.User;
-            if (user.Identity?.IsAuthenticated ?? false)
-            {
-                _userName = user.Identity.Name ?? "";
-                _displayName = user.FindFirst(ClaimTypes.GivenName)?.Value ?? _userName;
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Console.WriteLine($"Auth Error: {ex.Message}");
-        }
-    }
-
-    private async Task OnLogout()
-    {
-        await JSRuntime!.InvokeVoidAsync("eval", "fetch('/api/auth/logout', { method: 'POST' })");
-        _userName = "";
-        _displayName = "未登录";
-        NavigationManager!.NavigateTo("/login", true);
-    }
-
-    public Task OnUpdateAsync(string key)
-    {
-        return Task.CompletedTask;
-    }
-
-    private static List<MenuItem> BuildMenuTree(List<SysMenu> allMenus, int parentId)
-    {
-        var result = new List<MenuItem>();
-        var children = allMenus.Where(m => m.ParentId == parentId && m.IsVisible).OrderBy(m => m.Sort).ToList();
-
-        foreach (var menu in children)
-        {
-            var item = new MenuItem
-            {
-                Text = menu.Text,
-                Icon = menu.Icon,
-                Url = menu.Url,
-                Match = string.IsNullOrEmpty(menu.Url) ? NavLinkMatch.All : NavLinkMatch.Prefix
-            };
-
-            var subMenus = BuildMenuTree(allMenus, menu.Id);
-            if (subMenus.Any())
-            {
-                item.Items = subMenus;
-            }
-
-            result.Add(item);
-        }
-
-        return result;
-    }
-
-    private static List<MenuItem> BuildUserMenuTree(List<SysMenu> allMenus)
-    {
-        var result = new List<MenuItem>();
-        var userMenus = allMenus.Where(m => m.IsVisible).OrderBy(m => m.Sort).ToList();
-
-        foreach (var menu in userMenus)
-        {
-            var item = new MenuItem
-            {
-                Text = menu.Text,
-                Icon = menu.Icon,
-                Url = menu.Url,
-                Match = NavLinkMatch.Prefix
-            };
-            result.Add(item);
-        }
-
-        return result;
-    }
 }
