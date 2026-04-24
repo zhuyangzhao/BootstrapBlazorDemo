@@ -21,18 +21,16 @@ public partial class TaskPlugins
     private bool HasSelectedFile => SelectedFile != null;
     private bool IsUploading { get; set; }
 
-    #pragma warning disable CS4014
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         if (PluginLoader != null)
         {
             PluginPath = PluginLoader.GetPluginPath();
         }
-        Refresh();
+        await RefreshAsync();
     }
-#pragma warning restore CS4014
 
-    private void Refresh()
+    private async Task RefreshAsync()
     {
         if (PluginLoader != null)
         {
@@ -40,10 +38,38 @@ public partial class TaskPlugins
         }
     }
 
+    private void Refresh() => _ = RefreshAsync();
+
     private void ShowUpload()
     {
         SelectedFile = null;
         UploadModal?.Show();
+    }
+
+    private async Task UploadFile()
+    {
+        if (SelectedFile == null || PluginLoader == null) return;
+
+        IsUploading = true;
+        try
+        {
+            var result = await PluginLoader.UploadPluginAsync(SelectedFile);
+            if (result.Success)
+            {
+                await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
+                UploadModal!.Close();
+                await RefreshAsync();
+            }
+            else
+            {
+                await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = result.Message });
+            }
+        }
+        finally
+        {
+            IsUploading = false;
+            SelectedFile = null;
+        }
     }
 
     private void OpenFolder()
@@ -63,34 +89,6 @@ public partial class TaskPlugins
         SelectedFile = e.File;
     }
 
-    private async Task UploadFile()
-    {
-        if (SelectedFile == null || PluginLoader == null) return;
-
-        IsUploading = true;
-        try
-        {
-            var result = await PluginLoader.UploadPluginAsync(SelectedFile);
-            if (result.Success)
-            {
-                await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
-                UploadModal!.Close();
-                #pragma warning disable CS4014
-                Task.Run(() => Refresh());
-#pragma warning restore CS4014
-            }
-            else
-            {
-                await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = result.Message });
-            }
-        }
-        finally
-        {
-            IsUploading = false;
-            SelectedFile = null;
-        }
-    }
-
     private async Task TogglePlugin(string fileName, bool enabled)
     {
         if (PluginLoader == null) return;
@@ -105,9 +103,7 @@ public partial class TaskPlugins
             PluginLoader.DisablePlugin(fileName);
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "禁用成功", Content = $"插件 {fileName} 已禁用" });
         }
-        #pragma warning disable CS4014
-                Task.Run(() => Refresh());
-#pragma warning restore CS4014
+        await RefreshAsync();
     }
 
     private async Task DeletePlugin(string fileName)
@@ -118,9 +114,7 @@ public partial class TaskPlugins
         if (result.Success)
         {
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "删除成功", Content = result.Message });
-            #pragma warning disable CS4014
-                Task.Run(() => Refresh());
-#pragma warning restore CS4014
+            await RefreshAsync();
         }
         else
         {
