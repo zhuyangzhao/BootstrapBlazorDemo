@@ -236,6 +236,33 @@ dotnet run
 
 项目使用 SQLite 数据库，默认创建在项目目录下。首次启动时自动创建数据库并初始化种子数据。
 
+## 代码审查报告
+
+### 高优先级问题 🔴
+
+| 问题 | 文件 | 说明 | 优化方案 |
+|------|------|------|----------|
+| 同步调用异步 | SchedulerService.cs:189,196 | 使用 `.GetAwaiter().GetResult()` 存在死锁风险 | 改为异步方法或重构调用链 |
+| Timer 回调 async | SchedulerService.cs:90 | Timer 回调中使用 async lambda 无等待 | 使用 AsyncTimer 或 TaskCompletionSource |
+| BootstrapBlazorRoot | App.razor | 未配置根组件 | 添加 `<BootstrapBlazorRoot>` 包裹 Router |
+
+### 中优先级问题 🟡
+
+| 问题 | 文件 | 说明 | 优化方案 |
+|------|------|------|----------|
+| Console.WriteLine | MainLayout.razor.cs:54 | 调试代码未移除 | 改用 ILogger |
+| 公共属性可写 | MainLayout.razor.cs:31-32 | 违反封装原则 | 改为 private set |
+| 注入属性可空 | 各组件 | [Inject] 属性使用可空+!断言 | 使用 primary constructor |
+| DateTime.Now | SysTask.cs:73-77 | 非线程安全 | 数据库层处理默认值 |
+
+### 低优先级问题 🟢
+
+| 问题 | 文件 | 优化方案 |
+|------|------|----------|
+| Repository.cs 重复代码 | 泛型基类已有，可简化各仓储 |
+| 缺少 XML 注释 | 补充公开类/方法文档注释 |
+| 缺少单元测试 | 添加 xUnit 测试项目 |
+
 ## 许可证
 
 MIT License
