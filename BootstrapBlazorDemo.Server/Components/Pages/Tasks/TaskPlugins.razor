@@ -8,13 +8,12 @@
 
 <div class="mt-3">
     <Table TItem="PluginFileInfo" Items="PluginFiles" IsStriped="true" IsBordered="true" 
-           ShowDefaultButtons="false" ShowAddButton="false" IsMultipleSelect="true" OnDeleteAsync="OnDeleteSelected">
+           ShowAddButton="false" IsMultipleSelect="true" OnDeleteAsync="OnDeleteSelected">
         <TableToolbarTemplate>
             <ButtonUpload TValue="string" IsDisabled="IsUploading" ShowProgress="true" ShowUploadFileList="false" Accept=".dll,.DLL"
                         OnChange="@OnUploadChange" Icon="fa-solid fa-folder-open" Text="浏览" Color="Color.Primary"></ButtonUpload>
             <Button Icon="fa-solid fa-sync" Text="刷新" Color="Color.Success" OnClick="Refresh" />
             <Button Icon="fa-solid fa-folder" Text="打开目录" Color="Color.Info" OnClick="OpenFolder" />
-            <TableToolbarButton Icon="fa-solid fa-trash" Text="删除已选" Color="Color.Danger" IsEnabled="false" />
         </TableToolbarTemplate>
         <TableColumns>
             <TableColumn @bind-Field="context.FileName" Text="文件名">
