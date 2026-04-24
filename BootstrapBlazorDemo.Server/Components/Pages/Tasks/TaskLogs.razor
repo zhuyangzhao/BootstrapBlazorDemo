@@ -8,10 +8,10 @@
 <PageTitle>任务执行日志</PageTitle>
 
 <div class="mt-3">
-    <Table TItem="SysTaskLog" @ref="LogTable" IsBordered="true" IsStriped="true" ShowToolbar="true" ShowDefaultButtons="false"
+    <Table TItem="SysTaskLog" @ref="LogTable" IsBordered="true" IsStriped="true" ShowToolbar="true" ShowDefaultButtons="true"
            IsPagination="true" PageItemsSource="@PageItemsSource"
-           ShowSearch="true" SearchModel="@SearchModel" ShowExtendEditButton="false"
-           OnQueryAsync="OnQueryAsync" IsExcel="false" IsMultipleSelect="true" ShowExportButton="true">
+           ShowSearch="true" SearchModel="@SearchModel"
+           OnQueryAsync="OnQueryAsync" OnDeleteAsync="OnDeleteAsync" IsExcel="false" IsMultipleSelect="true" ShowExportButton="true">
         <TableColumns>
             <TableColumn @bind-Field="@context.TaskName" Searchable="true" Filterable="true" />
             <TableColumn @bind-Field="@context.StartTime" Format="yyyy-MM-dd HH:mm:ss" Sortable="true" />

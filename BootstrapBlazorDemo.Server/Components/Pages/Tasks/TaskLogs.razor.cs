@@ -31,4 +31,15 @@ public partial class TaskLogs
 
         return await LogRepo.GetPagedAsync(options);
     }
+
+    private async Task<bool> OnDeleteAsync(IEnumerable<SysTaskLog> items)
+    {
+        if (LogRepo == null) return false;
+        
+        foreach (var item in items)
+        {
+            await LogRepo.DeleteAsync(item.Id);
+        }
+        return true;
+    }
 }
