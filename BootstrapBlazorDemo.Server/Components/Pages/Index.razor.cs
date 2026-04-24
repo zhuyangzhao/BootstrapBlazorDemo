@@ -59,7 +59,7 @@ public partial class Index
         await LoadDataAsync();
     }
 
-    private void GoToTasks() => Nav?.NavigateTo("/tasks");
+    private void GoToTasks() => Nav?.NavigateTo("/tasksmanager");
     private void GoToUsers() => Nav?.NavigateTo("/sys/users");
     private void GoToSettings() => Nav?.NavigateTo("/sys/settings");
 }
