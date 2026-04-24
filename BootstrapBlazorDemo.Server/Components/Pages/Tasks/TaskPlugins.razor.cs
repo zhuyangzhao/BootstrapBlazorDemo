@@ -9,6 +9,7 @@ public partial class TaskPlugins
 {
     private List<PluginFileInfo> PluginFiles { get; set; } = new();
     private string PluginPath { get; set; } = string.Empty;
+    private bool IsUploadModalOpen { get; set; }
 
     [Inject]
     private IPluginLoader? PluginLoader { get; set; }
@@ -16,7 +17,6 @@ public partial class TaskPlugins
     [Inject]
     private ToastService? ToastService { get; set; }
 
-    private Modal? UploadModal { get; set; }
     private IBrowserFile? SelectedFile { get; set; }
     private bool HasSelectedFile => SelectedFile != null;
     private bool IsUploading { get; set; }
@@ -40,10 +40,15 @@ public partial class TaskPlugins
 
     private void Refresh() => _ = RefreshAsync();
 
-    private void ShowUpload()
+    private void ShowUploadModal()
     {
         SelectedFile = null;
-        UploadModal?.Show();
+        IsUploadModalOpen = true;
+    }
+
+    private void CloseUploadModal()
+    {
+        IsUploadModalOpen = false;
     }
 
     private async Task UploadFile()
@@ -57,7 +62,7 @@ public partial class TaskPlugins
             if (result.Success)
             {
                 await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
-                UploadModal!.Close();
+                IsUploadModalOpen = false;
                 await RefreshAsync();
             }
             else
