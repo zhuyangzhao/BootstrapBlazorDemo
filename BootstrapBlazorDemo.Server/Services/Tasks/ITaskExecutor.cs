@@ -80,9 +80,9 @@ public interface ISchedulerService
     
     Task RunTaskNow(string taskName);
     
-    IEnumerable<SysTask> GetTasks();
+    Task<List<SysTask>> GetTasksAsync();
     
-    SysTask? GetTask(string taskName);
+    Task<SysTask?> GetTaskAsync(string taskName);
 }
 
 public interface ITaskLogger

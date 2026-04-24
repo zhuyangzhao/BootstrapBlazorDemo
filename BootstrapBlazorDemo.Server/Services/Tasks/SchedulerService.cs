@@ -87,7 +87,7 @@ public class SchedulerService : ISchedulerService, IDisposable
             _tasks[task.Name] = task;
 
             var interval = GetNextInterval(task);
-            var timer = new Timer(async _ => await ExecuteTaskAsync(task), null, interval, interval);
+            var timer = new Timer(TimerCallback, task, interval, interval);
 
             _timers[task.Name] = timer;
             _logger.LogInformation("任务注册成功: {TaskName}, 间隔: {Interval}", task.Name, interval);
@@ -95,6 +95,14 @@ public class SchedulerService : ISchedulerService, IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "注册任务失败: {TaskName}", task.Name);
+        }
+    }
+
+    private void TimerCallback(object? state)
+    {
+        if (state is SysTask task)
+        {
+            _ = ExecuteTaskAsync(task);
         }
     }
 
@@ -182,18 +190,18 @@ public class SchedulerService : ISchedulerService, IDisposable
         }
     }
 
-    public IEnumerable<SysTask> GetTasks()
+    public async Task<List<SysTask>> GetTasksAsync()
     {
         using var scope = _serviceProvider.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<ISysTaskRepository>();
-        return repo.GetAllAsync().GetAwaiter().GetResult();
+        return await repo.GetAllAsync();
     }
 
-    public SysTask? GetTask(string taskName)
+    public async Task<SysTask?> GetTaskAsync(string taskName)
     {
         using var scope = _serviceProvider.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<ISysTaskRepository>();
-        return repo.GetByNameAsync(taskName).GetAwaiter().GetResult();
+        return await repo.GetByNameAsync(taskName);
     }
 
     private async Task ExecuteTaskAsync(SysTask task)

@@ -70,11 +70,11 @@ public class SysTask
 
     [ScaffoldColumn(false)]
     [Display(Name = "创建时间")]
-    public DateTime CreateTime { get; set; } = DateTime.Now;
+    public DateTime? CreateTime { get; set; }
 
     [ScaffoldColumn(false)]
     [Display(Name = "更新时间")]
-    public DateTime UpdateTime { get; set; } = DateTime.Now;
+    public DateTime? UpdateTime { get; set; }
 }
 
 public enum TriggerType

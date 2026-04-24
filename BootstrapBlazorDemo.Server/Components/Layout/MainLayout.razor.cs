@@ -8,6 +8,7 @@ using BootstrapBlazorDemo.Server.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 
 namespace BootstrapBlazorDemo.Server.Components.Layout;
@@ -15,6 +16,9 @@ namespace BootstrapBlazorDemo.Server.Components.Layout;
 public partial class MainLayout : IDisposable
 {
     private List<MenuItem>? _menus;
+
+    [Inject]
+    private ILogger<MainLayout>? Logger { get; set; }
 
     [Inject]
     private AuthenticationStateProvider? AuthenticationStateProvider { get; set; }
@@ -28,8 +32,8 @@ public partial class MainLayout : IDisposable
     [Inject]
     private ISysMenuRepository? MenuRepo { get; set; }
 
-    public string UserName { get; set; } = "";
-    public string DisplayName { get; set; } = "未登录";
+    public string UserName { get; private set; } = "";
+    public string DisplayName { get; private set; } = "未登录";
 
     protected override async Task OnInitializedAsync()
     {
@@ -51,7 +55,7 @@ public partial class MainLayout : IDisposable
         }
         catch (Exception ex)
         {
-            System.Console.WriteLine($"Auth Error: {ex.Message}");
+            Logger?.LogWarning(ex, "获取认证状态失败: {Message}", ex.Message);
         }
 
         NavigationManager!.LocationChanged += OnLocationChanged;
