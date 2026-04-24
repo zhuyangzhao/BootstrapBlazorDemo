@@ -25,6 +25,88 @@ BootstrapBlazorDemo/
 ├── BootstrapBlazorDemo.sln              # 解决方案文件
 ├── BootstrapBlazorDemo.Server/          # 主项目
 │   ├── Components/
+│   │   ├── _Imports.razor               # 命名空间导入
+│   │   ├── App.razor                    # 根组件
+│   │   ├── Routes.razor                  # 路由配置
+│   │   ├── Layout/                       # 布局组件
+│   │   │   ├── MainLayout.razor         # 主布局
+│   │   │   ├── MainLayout.razor.cs      # 主布局逻辑（代码分离）
+│   │   │   ├── LoginLayout.razor        # 登录布局
+│   │   │   └── *.razor                  # 其他布局组件
+│   │   └── Pages/                       # 页面组件
+│   │       ├── Index.razor              # 工作台/首页
+│   │       ├── Index.razor.cs
+│   │       ├── Login.razor              # 登录页
+│   │       ├── Login.razor.cs
+│   │       ├── Error.razor              # 错误页
+│   │       ├── Sys/                     # 系统管理
+│   │       │   ├── Users.razor(.cs)    # 用户管理
+│   │       │   ├── Roles.razor(.cs)     # 角色管理
+│   │       │   ├── Menus.razor(.cs)     # 菜单管理
+│   │       │   ├── Logs.razor(.cs)      # 日志管理
+│   │       │   ├── Config.razor(.cs)     # 系统配置
+│   │       │   ├── Enums.razor(.cs)     # 枚举档案
+│   │       │   ├── EnumItemEdit.razor(.cs)  # 枚举项编辑
+│   │       │   ├── Tasks.razor(.cs)    # 任务调度
+│   │       │   ├── TaskPlugins.razor(.cs)  # 插件管理
+│   │       │   ├── TaskLogs.razor(.cs)  # 任务日志
+│   │       │   ├── TaskLogsDialog.razor(.cs)  # 任务日志弹窗
+│   │       │   ├── Profile.razor(.cs)   # 个人中心
+│   │       │   ├── Settings.razor(.cs)  # 系统设置
+│   │       │   ├── Notifications.razor(.cs)  # 通知管理
+│   │       │   └── PermissionTree.razor(.cs)  # 权限树
+│   │       ├── Sales/                   # 销售管理
+│   │       │   ├── Orders.razor(.cs)   # 订单管理
+│   │       │   └── OrderDetailPage.razor(.cs)  # 订单详情
+│   │       └── Base/                     # 基础数据
+│   │           ├── Customers.razor(.cs)   # 客户管理
+│   │           ├── Suppliers.razor(.cs)  # 供应商管理
+│   │           └── Products.razor(.cs)   # 产品管理
+│   ├── Models/                          # 数据模型
+│   ├── Services/                        # 服务层
+│   │   ├── AuthService.cs               # 认证服务
+│   │   ├── LogService.cs               # 日志服务
+│   │   ├── SysConfigService.cs         # 配置服务
+│   │   ├── EnumCacheService.cs         # 枚举缓存
+│   │   ├── LogCleanupService.cs        # 日志清理
+│   │   ├── AuthService.cs             # 认证服务
+│   │   ├── AppContext.cs              # 应用上下文
+│   │   ├── LogCleanupService.cs       # 日志清理服务
+│   │   ├── SysConfigService.cs        # 系统配置服务
+│   │   ├── TaskFactory.cs              # 任务工厂
+│   │   ├── SchedulerService.cs         # 任务调度服务
+│   │   ├── SchedulerHostedService.cs  # 调度器后台服务
+│   │   ├── BaseTaskExecutor.cs        # 任务执行器基类
+│   │   ├── Tasks/                      # 任务执行器
+│   │   │   ├── ITaskExecutor.cs       # 任务执行器接口
+│   │   │   ├── PluginLoader.cs       # 插件加载器
+│   │   │   ├── TaskFactory.cs        # 任务工厂
+│   │   │   └── Executors.cs           # 内置执行器
+│   │   ├── Repository/                 # 仓储层
+│   │   │   ├── IRepository.cs        # 泛型仓储接口
+│   │   │   ├── Repository.cs        # 泛型仓储实现
+│   │   │   └── ISys*Repository.cs   # 系统仓储接口
+│   │   ├── FreeSql/                    # 数据访问
+│   │   │   ├── DbInitializer.cs      # 数据库初始化
+│   │   │   └── BaseRepository.cs    # 基础仓储
+│   │   └── Document/                  # 单据模块
+│   │       ├── IDocument.cs          # 单据接口
+│   │       ├── DocumentModels.cs   # 单据模型
+│   │       ├── DocumentService.cs   # 单据服务
+│   │       └── *.cs                 # 单据配置
+│   ├── Middleware/                    # 中间件
+│   │   ├── AuthenticationMiddleware.cs  # 认证中间件
+│   │   └── RequestLoggingMiddleware.cs  # 请求日志中间件
+│   └── Program.cs                     # 入口程序
+├── TaskPluginDemo/                     # 插件示例项目
+│   └── DemoTaskExecutor.cs           # 示例执行器
+└── docs/                              # 文档
+    └── task-system-design.md        # 任务系统设计文档
+```
+BootstrapBlazorDemo/
+├── BootstrapBlazorDemo.sln              # 解决方案文件
+├── BootstrapBlazorDemo.Server/          # 主项目
+│   ├── Components/
 │   │   ├── Pages/                       # 页面组件
 │   │   │   ├── Sys/                     # 系统管理
 │   │   │   │   ├── Users.razor          # 用户管理
