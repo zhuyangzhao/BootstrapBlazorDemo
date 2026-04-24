@@ -54,7 +54,7 @@ public partial class MainLayout : IDisposable
             System.Console.WriteLine($"Auth Error: {ex.Message}");
         }
 
-        NavigationManager.LocationChanged += OnLocationChanged;
+        NavigationManager!.LocationChanged += OnLocationChanged;
 
         var uri = NavigationManager.Uri;
         if (uri.EndsWith("/") && !uri.EndsWith("/home"))
@@ -78,7 +78,7 @@ public partial class MainLayout : IDisposable
     {
         try
         {
-            var relativeUrl = NavigationManager.ToBaseRelativePath(e.Location);
+            var relativeUrl = NavigationManager!.ToBaseRelativePath(e.Location);
             UpdateMenuActiveState(relativeUrl);
         }
         catch { }
@@ -104,18 +104,6 @@ public partial class MainLayout : IDisposable
             else
             {
                 menu.IsActive = false;
-            }
-        }
-
-        var activeMenus = _menus.Where(m => m.IsActive).ToList();
-        if (activeMenus.Count > 1)
-        {
-            var longestMatch = activeMenus
-                .OrderByDescending(m => m.Url?.Length ?? 0)
-                .First();
-            foreach (var menu in activeMenus)
-            {
-                menu.IsActive = menu == longestMatch;
             }
         }
 
@@ -174,7 +162,7 @@ public partial class MainLayout : IDisposable
     {
         if (disposing)
         {
-            NavigationManager.LocationChanged -= OnLocationChanged;
+            NavigationManager!.LocationChanged -= OnLocationChanged;
         }
     }
 

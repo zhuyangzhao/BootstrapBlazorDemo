@@ -1,4 +1,4 @@
-@page "/tasks"
+@page "/tasksmanager"
 @attribute [TabItemOption(Text = "任务管理")]
 @attribute [Authorize]
 @using BootstrapBlazor.Components
@@ -41,11 +41,11 @@
                     {
                         <div class="row g-3">
                             <div class="col-12 col-sm-6">
-                                <Select @bind-Value="task.PluginName" ShowLabel="true" DisplayText="插件名称" 
+                                <Select @bind-Value="task.PluginName" ShowLabel="true" DisplayText="插件名称"
                                         Items="GetPluginItems()" OnSelectedItemChanged="item => OnPluginChanged(task, item)" />
                             </div>
                             <div class="col-12 col-sm-6">
-                                <Select @bind-Value="task.Method" ShowLabel="true" DisplayText="方法名" 
+                                <Select @bind-Value="task.Method" ShowLabel="true" DisplayText="方法名"
                                         Items="GetMethodItems(task.PluginName)" />
                             </div>
                         </div>
