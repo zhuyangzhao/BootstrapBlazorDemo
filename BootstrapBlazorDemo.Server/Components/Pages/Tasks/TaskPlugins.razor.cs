@@ -9,6 +9,7 @@ public partial class TaskPlugins
 {
     private List<PluginFileInfo> PluginFiles { get; set; } = new();
     private string PluginPath { get; set; } = string.Empty;
+    private string TempUploadPath { get; set; } = string.Empty;
 
     [Inject]
     private IPluginLoader? PluginLoader { get; set; }
@@ -17,7 +18,6 @@ public partial class TaskPlugins
     private ToastService? ToastService { get; set; }
 
     private Table<PluginFileInfo>? PluginTable { get; set; }
-    private IBrowserFile? SelectedFile { get; set; }
     private bool IsUploading { get; set; }
 
     protected override async Task OnInitializedAsync()
@@ -26,7 +26,21 @@ public partial class TaskPlugins
         {
             PluginPath = PluginLoader.GetPluginPath();
         }
+        TempUploadPath = Path.Combine(Path.GetTempPath(), "plugin_uploads");
+        if (!Directory.Exists(TempUploadPath))
+        {
+            Directory.CreateDirectory(TempUploadPath);
+        }
+    }
+
+    private async Task<QueryData<PluginFileInfo>> OnQueryAsync(QueryPageOptions options)
+    {
         await RefreshAsync();
+        return new QueryData<PluginFileInfo>
+        {
+            Items = PluginFiles,
+            TotalCount = PluginFiles.Count
+        };
     }
 
     private async Task RefreshAsync()
@@ -37,30 +51,62 @@ public partial class TaskPlugins
         }
     }
 
-    private void Refresh() => _ = RefreshAsync();
+    private async Task Refresh() => await PluginTable!.QueryAsync();
 
-    private async Task UploadFile()
+    private async Task OnUploadChange(UploadFile file)
     {
-        if (SelectedFile == null || PluginLoader == null) return;
+        if (PluginLoader == null) return;
 
         IsUploading = true;
         try
         {
-            var result = await PluginLoader.UploadPluginAsync(SelectedFile);
-            if (result.Success)
+            if (!file.OriginFileName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
             {
-                await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = result.Message });
-                await RefreshAsync();
+                await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = "只能上传 .dll 文件" });
+                return;
             }
-            else
+
+            var tempFileName = $"{Guid.NewGuid()}_{file.OriginFileName}";
+            var tempFilePath = Path.Combine(TempUploadPath, tempFileName);
+
+            var ret = await file.SaveToFileAsync(tempFilePath, 10 * 1024 * 1024);
+            if (!ret)
             {
-                await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = result.Message });
+                await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = "文件保存失败" });
+                return;
+            }
+
+            try
+            {
+                var validateResult = await PluginLoader.ValidatePluginAsync(new TempFileBrowserFile(tempFilePath, file.OriginFileName));
+                if (!validateResult.IsValid)
+                {
+                    await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "插件无效", Content = validateResult.Message });
+                    return;
+                }
+
+                var uploadResult = await PluginLoader.UploadPluginAsync(new TempFileBrowserFile(tempFilePath, file.OriginFileName));
+                if (uploadResult.Success)
+                {
+                    await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "上传成功", Content = $"{uploadResult.Message} ({string.Join(", ", validateResult.ExecutorNames)})" });
+                    await PluginTable!.QueryAsync();
+                }
+                else
+                {
+                    await ToastService!.Show(new ToastOption { Category = ToastCategory.Error, Title = "上传失败", Content = uploadResult.Message });
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempFilePath))
+                {
+                    File.Delete(tempFilePath);
+                }
             }
         }
         finally
         {
             IsUploading = false;
-            SelectedFile = null;
         }
     }
 
@@ -74,12 +120,6 @@ public partial class TaskPlugins
             }
             catch { }
         }
-    }
-
-    private async Task OnUploadChange(UploadFile file)
-    {
-        SelectedFile = new UploadFileBrowserFile(file);
-        await UploadFile();
     }
 
     private async Task TogglePlugin(string fileName, bool enabled)
@@ -96,7 +136,7 @@ public partial class TaskPlugins
             PluginLoader.DisablePlugin(fileName);
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Warning, Title = "禁用成功", Content = $"插件 {fileName} 已禁用" });
         }
-        await RefreshAsync();
+        await PluginTable!.QueryAsync();
     }
 
     private async Task DeletePlugin(string fileName)
@@ -107,7 +147,7 @@ public partial class TaskPlugins
         if (result.Success)
         {
             await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "删除成功", Content = result.Message });
-            await RefreshAsync();
+            await PluginTable!.QueryAsync();
         }
         else
         {
@@ -123,7 +163,7 @@ public partial class TaskPlugins
         {
             await PluginLoader.DeletePluginAsync(item.FileName);
         }
-        await RefreshAsync();
+        await PluginTable!.QueryAsync();
         await ToastService!.Show(new ToastOption { Category = ToastCategory.Success, Title = "删除成功", Content = $"已删除 {items.Count()} 个插件" });
         return true;
     }
@@ -135,20 +175,25 @@ public partial class TaskPlugins
         return $"{bytes / (1024.0 * 1024.0):F1} MB";
     }
 
-    private class UploadFileBrowserFile : IBrowserFile
+    private class TempFileBrowserFile : IBrowserFile
     {
-        private readonly UploadFile _file;
+        private readonly string _filePath;
+        private readonly string _fileName;
 
-        public UploadFileBrowserFile(UploadFile file) => _file = file;
+        public TempFileBrowserFile(string filePath, string fileName)
+        {
+            _filePath = filePath;
+            _fileName = fileName;
+        }
 
-        public string Name => _file.FileName ?? "";
+        public string Name => _fileName;
         public DateTimeOffset LastModified => DateTimeOffset.Now;
-        public long Size => _file.Size;
+        public long Size => new FileInfo(_filePath).Length;
         public string ContentType => "application/octet-stream";
 
         public Stream OpenReadStream(long maxAllowedSize = 512000, CancellationToken cancellationToken = default)
         {
-            return new MemoryStream();
+            return new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read, 4096, FileOptions.Asynchronous);
         }
     }
 }

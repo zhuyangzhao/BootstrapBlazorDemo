@@ -283,9 +283,65 @@ public class PluginLoader : IPluginLoader
     {
         return _pluginStates.TryGetValue(fileName, out var state) && state.Enabled;
     }
+
+    public async Task<(bool IsValid, string Message, List<string> ExecutorNames)> ValidatePluginAsync(IBrowserFile file)
+    {
+        var executorNames = new List<string>();
+
+        try
+        {
+            if (!file.Name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, "只能上传 .dll 文件", executorNames);
+            }
+
+            await using var fileStream = file.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var memoryStream = new MemoryStream();
+            await fileStream.CopyToAsync(memoryStream);
+            memoryStream.Position = 0;
+
+            var loadContext = new PluginValidationLoadContext();
+            var assembly = loadContext.LoadFromStream(memoryStream);
+            var types = assembly.GetTypes();
+            var validTypes = types.Where(t => typeof(ITaskExecutor).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract).ToList();
+
+            loadContext.Unload();
+
+            if (validTypes.Count == 0)
+            {
+                return (false, "该 DLL 未实现 ITaskExecutor 接口，不是有效的任务插件", executorNames);
+            }
+
+            executorNames = validTypes.Select(t => t.Name).ToList();
+            return (true, $"验证通过，发现 {executorNames.Count} 个任务执行器", executorNames);
+        }
+        catch (System.Reflection.ReflectionTypeLoadException ex)
+        {
+            var loaderExceptions = ex.LoaderExceptions.Select(e => e?.Message).Where(m => m != null).ToList();
+            return (false, $"DLL 包含无法加载的类型: {string.Join("; ", loaderExceptions)}", executorNames);
+        }
+        catch (BadImageFormatException)
+        {
+            return (false, "无效的 DLL 格式，可能是 32 位或其他不兼容的二进制文件", executorNames);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"验证失败: {ex.Message}", executorNames);
+        }
+    }
 }
 
 public class PluginState
 {
     public bool Enabled { get; set; }
+}
+
+internal class PluginValidationLoadContext : System.Runtime.Loader.AssemblyLoadContext
+{
+    public PluginValidationLoadContext() : base(isCollectible: true) { }
+
+    protected override System.Reflection.Assembly? Load(System.Reflection.AssemblyName assemblyName)
+    {
+        return null;
+    }
 }

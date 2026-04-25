@@ -117,6 +117,11 @@ public interface IPluginLoader
     /// 检查插件是否启用
     /// </summary>
     bool IsPluginEnabled(string fileName);
+
+    /// <summary>
+    /// 验证插件是否实现了 ITaskExecutor 接口
+    /// </summary>
+    Task<(bool IsValid, string Message, List<string> ExecutorNames)> ValidatePluginAsync(IBrowserFile file);
 }
 
 /// <summary>

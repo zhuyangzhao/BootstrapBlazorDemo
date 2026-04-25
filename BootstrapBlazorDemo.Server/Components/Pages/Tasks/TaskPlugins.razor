@@ -7,14 +7,14 @@
 <PageTitle>任务插件管理</PageTitle>
 
 <div class="mt-3">
-    <Table TItem="PluginFileInfo" Items="PluginFiles" IsStriped="true" IsBordered="true" 
-           ShowAddButton="false" IsMultipleSelect="true" OnDeleteAsync="OnDeleteSelected">
-        <TableToolbarTemplate>
-            <ButtonUpload TValue="string" IsDisabled="IsUploading" ShowProgress="true" ShowUploadFileList="false" Accept=".dll,.DLL"
-                        OnChange="@OnUploadChange" Icon="fa-solid fa-folder-open" Text="浏览" Color="Color.Primary"></ButtonUpload>
-            <Button Icon="fa-solid fa-sync" Text="刷新" Color="Color.Success" OnClick="Refresh" />
-            <Button Icon="fa-solid fa-folder" Text="打开目录" Color="Color.Info" OnClick="OpenFolder" />
-        </TableToolbarTemplate>
+    <Table TItem="PluginFileInfo" @ref="PluginTable" IsStriped="true" IsBordered="true"
+           ShowToolbar="true" ShowDefaultButtons="true" ShowSearch="false" ShowExtendButtons="false"
+           ShowAddButton="false" ShowEditButton="false"
+           IsMultipleSelect="true" OnQueryAsync="OnQueryAsync" OnDeleteAsync="OnDeleteSelected">
+<TableExtensionToolbarTemplate>
+            <ButtonUpload TValue="string" IsDisabled="IsUploading" ShowProgress="true" ShowUploadFileList="false" Accept=".dll"
+                          OnChange="@OnUploadChange" />
+        </TableExtensionToolbarTemplate>
         <TableColumns>
             <TableColumn @bind-Field="context.FileName" Text="文件名">
                 <Template Context="v">
@@ -40,13 +40,15 @@
             </TableColumn>
             <TableColumn @bind-Field="context.IsEnabled" Text="状态" Width="100">
                 <Template Context="v">
-                    <Switch Value="v.Row.IsEnabled" ValueChanged="@(async value => await TogglePlugin(v.Row.FileName, value))" OnText="已启用" OffText="已禁用" ShowText="true" />
+                    <Switch Value="v.Row.IsEnabled"
+                            ValueChanged="@(async value => await TogglePlugin(v.Row.FileName, value))" OnText="已启用"
+                            OffText="已禁用" ShowText="true"/>
                 </Template>
             </TableColumn>
             <TableColumn @bind-Field="context.IsEnabled" Text="操作" Width="100">
                 <Template Context="v">
                     <PopConfirmButton Icon="fa-solid fa-trash" Text="删除" Color="Color.Danger" Size="Size.Small"
-                        Content="确定要删除此插件吗？" OnConfirm="() => DeletePlugin(v.Row.FileName)" />
+                                      Content="确定要删除此插件吗？" OnConfirm="() => DeletePlugin(v.Row.FileName)"/>
                 </Template>
             </TableColumn>
         </TableColumns>
@@ -54,7 +56,7 @@
 
     @if (!PluginFiles.Any())
     {
-        <Empty Text="暂无插件，请点击浏览上传" />
+        <Empty Text="暂无插件，请点击浏览上传"/>
     }
 
     <div class="mt-2 text-muted">
